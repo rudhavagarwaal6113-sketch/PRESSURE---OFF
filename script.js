@@ -7084,20 +7084,28 @@ setTimeout(poProfileHub,1200);
 window.poProfileHub=poProfileHub;
 })();
 
-/* PRESSURE_OFF_PROFILE_SOCIAL_ROUTE_FIX v2 */
+/* PRESSURE_OFF_PROFILE_SOCIAL_ROUTE_FIX v3 */
 (function bindProfileAndSocialRoutes() {
     function openSocialModal(tab) {
-        if (typeof window.openPressurePanel === "function") {
-            window.openPressurePanel(tab || "friends");
-            return true;
+        try {
+            if (typeof window.openPressurePanel === "function") {
+                window.openPressurePanel(tab || "friends");
+                return true;
+            }
+        } catch (err) {
+            console.error("openPressurePanel failed", err);
         }
-        if (tab === "appearance" && typeof window.poOpenSettings === "function") {
-            window.poOpenSettings();
-            return true;
-        }
-        if (typeof window.poSocial === "function") {
-            window.poSocial();
-            return true;
+        try {
+            if (tab === "appearance" && typeof window.poOpenSettings === "function") {
+                window.poOpenSettings();
+                return true;
+            }
+            if (typeof window.poSocial === "function") {
+                window.poSocial();
+                return true;
+            }
+        } catch (err2) {
+            console.error("fallback social open failed", err2);
         }
         return false;
     }
@@ -7108,12 +7116,13 @@ window.poProfileHub=poProfileHub;
 
         const appearanceButton = target.closest("#profileAppearanceButton");
         const socialButton = target.closest("#socialButton");
-        if (!appearanceButton && !socialButton) return;
+        const settingsBtn = target.closest("#poProfileSettings");
+        if (!appearanceButton && !socialButton && !settingsBtn) return;
 
         event.preventDefault();
         event.stopImmediatePropagation();
 
-        if (appearanceButton) {
+        if (appearanceButton || settingsBtn) {
             if (!openSocialModal("appearance")) {
                 alert("Settings are still loading. Please try again in a moment.");
             }
@@ -7127,14 +7136,33 @@ window.poProfileHub=poProfileHub;
 
     document.addEventListener("click", route, true);
 
-    document.addEventListener("DOMContentLoaded", () => {
+    function bindButtons() {
         const btn = document.getElementById("socialButton");
-        if (btn) {
+        if (btn && !btn.dataset.poBound) {
+            btn.dataset.poBound = "1";
             btn.addEventListener("click", (e) => {
                 e.preventDefault();
                 e.stopImmediatePropagation();
                 openSocialModal("friends");
             }, true);
         }
-    });
+        const appBtn = document.getElementById("profileAppearanceButton");
+        if (appBtn && !appBtn.dataset.poBound) {
+            appBtn.dataset.poBound = "1";
+            appBtn.addEventListener("click", (e) => {
+                e.preventDefault();
+                e.stopImmediatePropagation();
+                openSocialModal("appearance");
+            }, true);
+        }
+    }
+
+    bindButtons();
+    if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", bindButtons);
+    }
+    setTimeout(bindButtons, 500);
+    setTimeout(bindButtons, 1500);
+    setTimeout(bindButtons, 3000);
+    window.poBindSocialButtons = bindButtons;
 })();

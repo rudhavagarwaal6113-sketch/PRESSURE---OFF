@@ -6743,15 +6743,19 @@ checkSession();
         modal.innerHTML = `
           <div class="pressure-social-backdrop" data-close-pressure></div>
           <section class="pressure-social-panel" role="dialog" aria-modal="true">
-            <header class="pressure-social-head">
-              <div><span class="pressure-kicker">YOUR SPACE</span><h2>Profile & Social</h2><p>Personalize Pressure // Off, connect with friends, and chat live.</p></div>
+                       <header class="pressure-social-head">
+              <div>
+                <span class="pressure-kicker" id="pressureModalKicker">YOUR SPACE</span>
+                <h2 id="pressureModalTitle">Profile & Social</h2>
+                <p id="pressureModalSub">Personalize Pressure // Off, connect with friends, and chat live.</p>
+              </div>
               <button class="pressure-icon-btn" data-close-pressure aria-label="Close">x</button>
             </header>
-            <nav class="pressure-social-tabs">
-              <button class="pressure-social-tab active" data-tab="appearance">Appearance</button>
-              <button class="pressure-social-tab" data-tab="friends">Friends</button>
-              <button class="pressure-social-tab" data-tab="chat">Chat</button>
-              <button class="pressure-social-tab" data-tab="account">Account</button>
+            <nav class="pressure-social-tabs" id="pressureModalTabs">
+              <button class="pressure-social-tab" data-tab="appearance" data-mode="appearance">Appearance</button>
+              <button class="pressure-social-tab" data-tab="friends" data-mode="social">Friends</button>
+              <button class="pressure-social-tab" data-tab="chat" data-mode="social">Chat</button>
+              <button class="pressure-social-tab" data-tab="account" data-mode="appearance">Account</button>
             </nav>
             <div class="pressure-social-body">
               <div class="pressure-social-view active" data-view="appearance">

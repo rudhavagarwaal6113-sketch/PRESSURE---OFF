@@ -7030,10 +7030,11 @@ $("poObNext").onclick=()=>i===steps.length-1?finishOnboard():(X.onboard.step=i+1
 $("poObSkip").onclick=finishOnboard
 }
 async function finishOnboard(){await saveP({onboarding:{completed:true,step:11,skipped:false}});$("poOnboard")?.remove()}
-function init(){nav();pages();appearance();if(currentUser&&currentProfile){onboard();data();realtime()}}
+function init(){try{nav();}catch(e){}try{if(typeof pages==="function")pages();}catch(e){}try{appearance();}catch(e){}if(currentUser&&currentProfile){try{onboard();}catch(e){}try{if(typeof data==="function")data();}catch(e){}try{realtime();}catch(e){}}}
 document.addEventListener("DOMContentLoaded",()=>setTimeout(init,500));setTimeout(init,900);
-window.PRESSURE_OFF_GUIDED_SOCIAL_V3=X; window.poOpenSettings=settings; window.poSocial=()=>{pages();hide();$("poSocialPage").classList.remove("hidden");X.tab="discover";data().then(()=>renderSocial());scrollTo(0,0)}; window.poRenderSocial=renderSocial; window.poData=data;})();
-
+window.PRESSURE_OFF_GUIDED_SOCIAL_V3=X; window.poOpenSettings=settings; window.poSocial=()=>{pages();hide();$("poSocialPage").classList.remove("hidden");X.tab="discover";data().then(()=>renderSocial());scrollTo(0,0)}; try{window.poRenderSocial=typeof renderSocial==="function"?renderSocial:function(){};}catch(e){window.poRenderSocial=function(){};}
+try{window.poData=typeof data==="function"?data:async function(){};}catch(e){window.poData=async function(){};}
+})();
 
 /* PO_PROFILE_HUB_V2 */
 (()=>{

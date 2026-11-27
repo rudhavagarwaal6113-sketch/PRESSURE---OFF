@@ -7084,8 +7084,24 @@ setTimeout(poProfileHub,1200);
 window.poProfileHub=poProfileHub;
 })();
 
-/* PRESSURE_OFF_PROFILE_SOCIAL_ROUTE_FIX */
+/* PRESSURE_OFF_PROFILE_SOCIAL_ROUTE_FIX v2 */
 (function bindProfileAndSocialRoutes() {
+    function openSocialModal(tab) {
+        if (typeof window.openPressurePanel === "function") {
+            window.openPressurePanel(tab || "friends");
+            return true;
+        }
+        if (tab === "appearance" && typeof window.poOpenSettings === "function") {
+            window.poOpenSettings();
+            return true;
+        }
+        if (typeof window.poSocial === "function") {
+            window.poSocial();
+            return true;
+        }
+        return false;
+    }
+
     function route(event) {
         const target = event.target instanceof Element ? event.target : null;
         if (!target) return;
@@ -7098,22 +7114,27 @@ window.poProfileHub=poProfileHub;
         event.stopImmediatePropagation();
 
         if (appearanceButton) {
-            if (typeof window.poOpenSettings === "function") {
-                window.poOpenSettings();
-            } else {
-                console.error("PRESSURE // OFF settings page is not ready.");
+            if (!openSocialModal("appearance")) {
                 alert("Settings are still loading. Please try again in a moment.");
             }
             return;
         }
 
-        if (typeof window.poSocial === "function") {
-            window.poSocial();
-        } else {
-            console.error("PRESSURE // OFF social page is not ready.");
+        if (!openSocialModal("friends")) {
             alert("Social is still loading. Please try again in a moment.");
         }
     }
 
     document.addEventListener("click", route, true);
+
+    document.addEventListener("DOMContentLoaded", () => {
+        const btn = document.getElementById("socialButton");
+        if (btn) {
+            btn.addEventListener("click", (e) => {
+                e.preventDefault();
+                e.stopImmediatePropagation();
+                openSocialModal("friends");
+            }, true);
+        }
+    });
 })();

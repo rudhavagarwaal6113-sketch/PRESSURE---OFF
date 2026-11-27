@@ -6847,15 +6847,39 @@ checkSession();
         const title = document.getElementById("pressureChatTitle");
         if (title && !access.allowed) title.textContent = "Chat locked Â· " + access.message;
     }
-    function openPressurePanel(tab = "appearance") {
+        function openPressurePanel(tab = "appearance") {
         ensureUI();
         const modal = document.getElementById("pressureSocialModal");
         modal.classList.remove("hidden");
-        modal.querySelectorAll(".pressure-social-tab").forEach(x => x.classList.toggle("active", x.dataset.tab === tab));
-        modal.querySelectorAll(".pressure-social-view").forEach(x => x.classList.toggle("active", x.dataset.view === tab));
+
+        const mode = (tab === "friends" || tab === "chat") ? "social" : "appearance";
+
+        const kicker = document.getElementById("pressureModalKicker");
+        const title = document.getElementById("pressureModalTitle");
+        const sub = document.getElementById("pressureModalSub");
+        if (mode === "social") {
+            if (kicker) kicker.textContent = "SOCIAL";
+            if (title) title.textContent = "Friends & Chat";
+            if (sub) sub.textContent = "Connect with friends and chat live.";
+        } else {
+            if (kicker) kicker.textContent = "SETTINGS";
+            if (title) title.textContent = "Appearance & Account";
+            if (sub) sub.textContent = "Theme, density, motion, and account controls.";
+        }
+
+        modal.querySelectorAll(".pressure-social-tab").forEach(x => {
+            const tabMode = x.dataset.mode || "social";
+            x.style.display = (tabMode === mode) ? "" : "none";
+            x.classList.toggle("active", x.dataset.tab === tab);
+        });
+
+        modal.querySelectorAll(".pressure-social-view").forEach(x => {
+            x.classList.toggle("active", x.dataset.view === tab);
+        });
+
         if (tab === "friends") loadSocial();
         if (tab === "chat") { loadSocial(); renderChatFriends(); }
-        loadPreferences();
+        if (mode === "appearance") loadPreferences();
         applyChatAccess();
     }
     function closePressurePanel() { document.getElementById("pressureSocialModal")?.classList.add("hidden"); }

@@ -46,15 +46,20 @@ function isTaskComplete(task) {
 
 function getChatAccess() {
     const score = typeof calculateWeeklyScore === "function" ? calculateWeeklyScore() : 1;
-    const allTasksComplete = currentTasks.length > 0 && currentTasks.every(isTaskComplete);
+    // Radar: 1-3 full, 4-7 limited, 8-10 locked
     const mode = score >= 8 ? "locked" : score >= 4 ? "limited" : "full";
+    const allowed = mode !== "locked";
     return {
-        score, mode, allTasksComplete,
-        allowed: mode !== "locked" && allTasksComplete,
-        message: !allTasksComplete ? "Complete every task first to unlock chat." :
-            mode === "locked" ? "Chat is paused at pressure 8-10. Finish tasks and bring your pressure down." :
-            mode === "limited" ? "Limited chat is available while pressure is 4-7." :
-            "Full chat is available while pressure is 1-3."
+        score,
+        mode,
+        allTasksComplete: true,
+        allowed,
+        message:
+            mode === "locked"
+                ? "Chat is fully locked at pressure 8-10. Bring your weekly pressure down to unlock chat."
+                : mode === "limited"
+                    ? "Limited chat (max 5 messages today) while pressure is 4-7."
+                    : "Full chat is open while pressure is 1-3."
     };
 }
 window.pressureChatAccess = getChatAccess;

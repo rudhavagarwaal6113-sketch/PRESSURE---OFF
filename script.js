@@ -6839,18 +6839,66 @@ checkSession();
         setTimeout(() => document.getElementById("pressurePrefStatus").textContent = "Changes save to your profile.", 1800);
     }
 
+       function getLimitedChatCount() {
+        try {
+            const key = "po_limited_chat_" + (me()?.id || "anon");
+            const raw = localStorage.getItem(key);
+            if (!raw) return { date: new Date().toDateString(), count: 0 };
+            const parsed = JSON.parse(raw);
+            if (parsed.date !== new Date().toDateString()) return { date: new Date().toDateString(), count: 0 };
+            return { date: parsed.date, count: Number(parsed.count) || 0 };
+        } catch (e) {
+            return { date: new Date().toDateString(), count: 0 };
+        }
+    }
+
+    function bumpLimitedChatCount() {
+        const key = "po_limited_chat_" + (me()?.id || "anon");
+        const cur = getLimitedChatCount();
+        const next = { date: new Date().toDateString(), count: cur.count + 1 };
+        localStorage.setItem(key, JSON.stringify(next));
+        return next.count;
+    }
+
     function applyChatAccess() {
         const access = getChatAccess();
         const input = document.getElementById("pressureMessageInput");
         const form = document.getElementById("pressureMessageForm");
         const send = form?.querySelector("button");
-        if (input) {
-            input.disabled = !access.allowed;
-            input.placeholder = access.allowed ? "Write a message..." : access.message;
-        }
-        if (send) send.disabled = !access.allowed;
         const title = document.getElementById("pressureChatTitle");
-        if (title && !access.allowed) title.textContent = "Chat locked Â· " + access.message;
+
+        let canSend = !!access.allowed;
+        let placeholder = "Write a message...";
+        let titleText = null;
+
+        if (access.mode === "locked") {
+            canSend = false;
+            placeholder = access.message;
+            titleText = "Chat locked - " + access.message;
+        } else if (access.mode === "limited") {
+            const used = getLimitedChatCount().count;
+            const left = Math.max(0, 5 - used);
+            if (left <= 0) {
+                canSend = false;
+                placeholder = "Daily limited-chat quota used (5/5). Try again tomorrow or lower pressure to 1-3.";
+                titleText = "Limited chat - 0 messages left today";
+            } else {
+                canSend = true;
+                placeholder = "Limited chat - " + left + " message" + (left === 1 ? "" : "s") + " left today";
+                titleText = "Limited chat - " + left + " left today (pressure 4-7)";
+            }
+        } else {
+            canSend = true;
+            placeholder = "Write a message...";
+            titleText = null;
+        }
+
+        if (input) {
+            input.disabled = !canSend;
+            input.placeholder = placeholder;
+        }
+        if (send) send.disabled = !canSend;
+        if (title && titleText) title.textContent = titleText;
     }
         function openPressurePanel(tab = "appearance") {
         ensureUI();
@@ -6965,20 +7013,35 @@ checkSession();
         box.scrollTop = box.scrollHeight;
     }
 
-    async function sendMessage(e) {
+        async function sendMessage(e) {
         e.preventDefault();
         const access = getChatAccess();
-        if (!access.allowed) {
+        if (access.mode === "locked" || !access.allowed) {
             alert(access.message);
             applyChatAccess();
             return;
         }
-        const input = document.getElementById("pressureMessageInput"); const body = input.value.trim();
+        if (access.mode === "limited") {
+            const used = getLimitedChatCount().count;
+            if (used >= 5) {
+                alert("Limited chat quota reached (5 messages today). Lower pressure to 1-3 for full chat, or try again tomorrow.");
+                applyChatAccess();
+                return;
+            }
+        }
+        const input = document.getElementById("pressureMessageInput");
+        const body = input.value.trim();
         if (!body || !P.selectedFriend) return;
-        const { error } = await supabaseClient.from("messages").insert({ sender_id: me().id, receiver_id: P.selectedFriend.id, body });
-        if (error) return alert(error.message); input.value = "";
+        const { error } = await supabaseClient.from("messages").insert({
+            sender_id: me().id,
+            receiver_id: P.selectedFriend.id,
+            body
+        });
+        if (error) return alert(error.message);
+        if (access.mode === "limited") bumpLimitedChatCount();
+        input.value = "";
+        applyChatAccess();
     }
-
     async function saveDisplayName() {
         const name = document.getElementById("pressureDisplayName").value.trim();
         const { error } = await supabaseClient.from("profiles").update({ name }).eq("id", me().id);

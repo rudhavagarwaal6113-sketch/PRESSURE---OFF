@@ -648,7 +648,7 @@ function injectExtraStyles() {
 
 
 /* =========================================================
-   USERNAME Ã¢ÂÂ INTERNAL EMAIL
+   USERNAME -> INTERNAL EMAIL
 ========================================================= */
 
 function usernameToEmail(username) {
@@ -6835,11 +6835,32 @@ checkSession();
         const { error } = await supabaseClient.from("profiles").update({ preferences: next }).eq("id", me().id);
         if (error) return alert(error.message);
         P.preferences = next; if (currentProfile) currentProfile.preferences = next; applyPreferences();
-        document.getElementById("pressurePrefStatus").textContent = "Saved Ã¢ÂÂ";
+        document.getElementById("pressurePrefStatus").textContent = "Saved OK";
         setTimeout(() => document.getElementById("pressurePrefStatus").textContent = "Changes save to your profile.", 1800);
     }
 
        function getLimitedChatCount() {
+        try {
+            const key = "po_limited_chat_" + (me()?.id || "anon");
+            const raw = localStorage.getItem(key);
+            if (!raw) return { date: new Date().toDateString(), count: 0 };
+            const parsed = JSON.parse(raw);
+            if (parsed.date !== new Date().toDateString()) return { date: new Date().toDateString(), count: 0 };
+            return { date: parsed.date, count: Number(parsed.count) || 0 };
+        } catch (e) {
+            return { date: new Date().toDateString(), count: 0 };
+        }
+    }
+
+    function bumpLimitedChatCount() {
+        const key = "po_limited_chat_" + (me()?.id || "anon");
+        const cur = getLimitedChatCount();
+        const next = { date: new Date().toDateString(), count: cur.count + 1 };
+        localStorage.setItem(key, JSON.stringify(next));
+        return next.count;
+    }
+
+    function getLimitedChatCount() {
         try {
             const key = "po_limited_chat_" + (me()?.id || "anon");
             const raw = localStorage.getItem(key);
@@ -7008,7 +7029,7 @@ checkSession();
 
     function renderMessages() {
         const box = document.getElementById("pressureMessages");
-        if (!P.messages.length) { box.innerHTML = '<div class="pressure-empty">No messages yet. Say hi Ã°ÂÂÂ</div>'; return; }
+        if (!P.messages.length) { box.innerHTML = '<div class="pressure-empty">No messages yet. Say hi</div>'; return; }
         box.innerHTML = P.messages.map(m => `<div class="pressure-message ${m.sender_id === me().id ? "mine" : "theirs"}"><div>${esc(m.body)}</div><small>${new Date(m.created_at).toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"})}</small></div>`).join("");
         box.scrollTop = box.scrollHeight;
     }
@@ -7097,12 +7118,12 @@ async function search(q){const out=$("poResults");if(!q){out.innerHTML='<div cla
 async function requests(id,rows,incoming){const box=$(id);if(!rows.length){box.innerHTML='<div class="po-empty">Nothing here.</div>';return}const ids=rows.map(f=>incoming?f.requester_id:f.addressee_id);const{data}=await supabaseClient.from("profiles").select("id,username,name").in("id",ids);const m=new Map((data||[]).map(p=>[p.id,p]));box.innerHTML=rows.map(f=>{const p=m.get(incoming?f.requester_id:f.addressee_id)||{};const a=incoming?`<button class="pressure-primary pressure-small" data-ok="${f.id}">Accept</button><button class="pressure-secondary pressure-small" data-no="${f.id}">Decline</button>`:`<button class="pressure-secondary pressure-small" data-no="${f.id}">Cancel</button>`;return person(p,a)}).join("");box.querySelectorAll("[data-ok]").forEach(x=>x.onclick=()=>respond(x.dataset.ok,"accepted"));box.querySelectorAll("[data-no]").forEach(x=>x.onclick=()=>respond(x.dataset.no,incoming?"declined":"delete"))}
 async function respond(id,st){if(st==="delete"){await supabaseClient.from("friendships").delete().eq("id",id)}else await supabaseClient.from("friendships").update({status:st,updated_at:new Date().toISOString()}).eq("id",id);await data();renderSocial()}
 async function chat(id){const p=X.friends.find(x=>x.id===id);if(!p)return;$("poChatTitle").textContent=`${p.name||p.username} - @${p.username}`;const input=$("poMsg"),form=$("poMsgForm");input.disabled=false;form.querySelector("button").disabled=false;const{data,error}=await supabaseClient.from("messages").select("*").or(`and(sender_id.eq.${currentUser.id},receiver_id.eq.${id}),and(sender_id.eq.${id},receiver_id.eq.${currentUser.id})`).order("created_at",{ascending:true}).limit(200);if(error)return;X.messages=data||[];renderMsgs();await supabaseClient.from("messages").update({read_at:new Date().toISOString()}).eq("receiver_id",currentUser.id).eq("sender_id",id).is("read_at",null);form.onsubmit=async e=>{e.preventDefault();const body=input.value.trim();if(!body)return;const r=await supabaseClient.from("messages").insert({sender_id:currentUser.id,receiver_id:id,body});if(r.error)alert(r.error.message);else{input.value="";await chat(id)}}}
-function renderMsgs(){const b=$("poMsgs");b.innerHTML=X.messages?.length?X.messages.map(m=>`<div class="po-msg ${m.sender_id===currentUser.id?"mine":"theirs"}">${E(m.body)}<small>${new Date(m.created_at).toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"})}</small></div>`).join(""):'<div class="po-empty">No messages yet. Say hello Ã°ÂÂÂ</div>';b.scrollTop=b.scrollHeight}
+function renderMsgs(){const b=$("poMsgs");b.innerHTML=X.messages?.length?X.messages.map(m=>`<div class="po-msg ${m.sender_id===currentUser.id?"mine":"theirs"}">${E(m.body)}<small>${new Date(m.created_at).toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"})}</small></div>`).join(""):'<div class="po-empty">No messages yet. Say hello</div>';b.scrollTop=b.scrollHeight}
 function realtime(){if(X.channel||!currentUser)return;X.channel=supabaseClient.channel("po-social-"+currentUser.id).on("postgres_changes",{event:"*",schema:"public",table:"friendships"},async()=>{if(!$("poSocialPage")?.classList.contains("hidden")){await data();renderSocial()}}).on("postgres_changes",{event:"INSERT",schema:"public",table:"messages"},async p=>{const m=p.new;if(m.sender_id!==currentUser.id&&m.receiver_id!==currentUser.id)return;if(X.friend&&(m.sender_id===X.friend||m.receiver_id===X.friend)){X.messages=X.messages||[];if(!X.messages.some(x=>x.id===m.id)){X.messages.push(m);renderMsgs()}}}).subscribe()}
 async function settings(){if(!currentUser)return;pages();hide();$("poSettingsPage").classList.remove("hidden");renderSettings();scrollTo(0,0)}
 function renderSettings(){const p=P();$("poSettingsPageContent").innerHTML=`<div class="po-two"><div class="po-card"><p class="eyebrow">APPEARANCE</p><h2>Customize homepage</h2><div class="po-grid"><label>Theme<select id="poTheme"><option value="midnight">Midnight</option><option value="dusk">Dusk</option><option value="light">Light</option></select></label><label>Accent<input id="poAccent" type="color"></label><label>Density<select id="poDensity"><option>comfortable</option><option>compact</option><option>spacious</option></select></label></div><label class="po-switch"><span><strong>Reduced motion</strong><small>Less animation.</small></span><input id="poMotion" type="checkbox"></label><label class="po-switch"><span><strong>Pressure animations</strong><small>Keep visual pressure feedback.</small></span><input id="poAnim" type="checkbox"></label><label class="po-switch"><span><strong>Notifications</strong><small>Allow reminder notifications.</small></span><input id="poNoti" type="checkbox"></label><button id="poSaveSet" class="pressure-primary">Save appearance</button></div><div class="po-card"><p class="eyebrow">ACCOUNT</p><h2>Profile & setup</h2><label>Display name<input id="poName" maxlength="60"></label><button id="poSaveName" class="pressure-primary">Save name</button><button id="poTour" class="pressure-secondary">Take the guided tour again</button><div class="po-danger"><div><strong>Delete my account</strong><p>This permanently deletes your account and data.</p></div><button id="poDelete" class="pressure-danger">Delete account</button></div></div></div>`;$("poTheme").value=p.theme||"midnight";$("poAccent").value=/^#[0-9a-f]{6}$/i.test(p.accent||"")?p.accent:"#5B8CFF";$("poDensity").value=p.density||"comfortable";$("poMotion").checked=!!p.reducedMotion;$("poAnim").checked=p.pressureAnimations!==false;$("poNoti").checked=p.notifications!==false;$("poName").value=currentProfile.name||"";$("poSaveSet").onclick=async()=>{await saveP({theme:$("poTheme").value,accent:$("poAccent").value,density:$("poDensity").value,reducedMotion:$("poMotion").checked,pressureAnimations:$("poAnim").checked,notifications:$("poNoti").checked});appearance();alert("Appearance saved.")};$("poSaveName").onclick=async()=>{const name=$("poName").value.trim();const{error}=await supabaseClient.from("profiles").update({name}).eq("id",currentUser.id);if(!error){currentProfile.name=name;updateProfileUI();alert("Name saved.")}};$("poTour").onclick=()=>onboard(true);$("poDelete").onclick=deleteAccount}
 function appearance(){const p=P();document.documentElement.style.setProperty("--po-accent",p.accent||"#5B8CFF");document.body.dataset.poTheme=p.theme||"midnight";document.body.dataset.poDensity=p.density||"comfortable";document.body.classList.toggle("po-reduced",!!p.reducedMotion)}
-async function notifications(){if(!currentUser)return;pages();hide();$("poNotificationsPage").classList.remove("hidden");const[f,m]=await Promise.all([supabaseClient.from("friendships").select("id,requester_id").eq("addressee_id",currentUser.id).eq("status","pending"),supabaseClient.from("messages").select("id,sender_id,body,created_at").eq("receiver_id",currentUser.id).is("read_at",null).order("created_at",{ascending:false}).limit(20)]);const ids=[...(f.data||[]).map(x=>x.requester_id),...(m.data||[]).map(x=>x.sender_id)];let ps=[];if(ids.length){const r=await supabaseClient.from("profiles").select("id,username,name").in("id",[...new Set(ids)]);ps=r.data||[]}const map=new Map(ps.map(p=>[p.id,p]));$("poNotificationsPageContent").innerHTML=`<div class="po-two"><div class="po-card"><p class="eyebrow">FRIENDS</p><h2>${f.data?.length||0} requests</h2><p class="po-muted">${f.data?.length?"Open Social Ã¢ÂÂ Requests to respond.":"No pending friend requests."}</p></div><div class="po-card"><p class="eyebrow">MESSAGES</p><h2>${m.data?.length||0} unread</h2><div class="po-list">${(m.data||[]).map(x=>person(map.get(x.sender_id)||{},`<button class="pressure-primary pressure-small" data-nc="${x.sender_id}">Open chat</button>`)).join("")||'<div class="po-empty">No unread messages.</div>'}</div></div></div><div class="po-card"><p class="eyebrow">WORKLOAD</p><h2>Dashboard reminders</h2><p class="po-muted">Your existing Smart Reminders and workload alerts remain on the dashboard.</p></div>`;$("poNotificationsPageContent").querySelectorAll("[data-nc]").forEach(b=>b.onclick=()=>{X.friend=b.dataset.nc;window.poSocial?.();X.tab="chat";renderSocial()})}
+async function notifications(){if(!currentUser)return;pages();hide();$("poNotificationsPage").classList.remove("hidden");const[f,m]=await Promise.all([supabaseClient.from("friendships").select("id,requester_id").eq("addressee_id",currentUser.id).eq("status","pending"),supabaseClient.from("messages").select("id,sender_id,body,created_at").eq("receiver_id",currentUser.id).is("read_at",null).order("created_at",{ascending:false}).limit(20)]);const ids=[...(f.data||[]).map(x=>x.requester_id),...(m.data||[]).map(x=>x.sender_id)];let ps=[];if(ids.length){const r=await supabaseClient.from("profiles").select("id,username,name").in("id",[...new Set(ids)]);ps=r.data||[]}const map=new Map(ps.map(p=>[p.id,p]));$("poNotificationsPageContent").innerHTML=`<div class="po-two"><div class="po-card"><p class="eyebrow">FRIENDS</p><h2>${f.data?.length||0} requests</h2><p class="po-muted">${f.data?.length?"Open Social -> Requests to respond.":"No pending friend requests."}</p></div><div class="po-card"><p class="eyebrow">MESSAGES</p><h2>${m.data?.length||0} unread</h2><div class="po-list">${(m.data||[]).map(x=>person(map.get(x.sender_id)||{},`<button class="pressure-primary pressure-small" data-nc="${x.sender_id}">Open chat</button>`)).join("")||'<div class="po-empty">No unread messages.</div>'}</div></div></div><div class="po-card"><p class="eyebrow">WORKLOAD</p><h2>Dashboard reminders</h2><p class="po-muted">Your existing Smart Reminders and workload alerts remain on the dashboard.</p></div>`;$("poNotificationsPageContent").querySelectorAll("[data-nc]").forEach(b=>b.onclick=()=>{X.friend=b.dataset.nc;window.poSocial?.();X.tab="chat";renderSocial()})}
 async function deleteAccount(){if(!confirm("Permanently delete your account? This cannot be undone."))return;const{data:{session}}=await supabaseClient.auth.getSession();if(!session)return alert("Your session expired.");const r=await fetch(`${SUPABASE_URL}/functions/v1/delete-my-account`,{method:"POST",headers:{"Content-Type":"application/json","Authorization":`Bearer ${session.access_token}`}}),j=await r.json().catch(()=>({}));if(!r.ok)return alert(j.error||"Could not delete account.");await supabaseClient.auth.signOut();location.reload()}
 function onboard(force=false){if(!currentUser||!currentProfile)return;const p=P(),created=new Date(currentProfile.created_at||0).getTime(),fresh=created&&Date.now()-created<86400000;if(!force&&p.onboarding?.completed)return;if(!force&&!p.onboarding&&!fresh)return;X.onboard={step:Number(p.onboarding?.step||0)};drawOnboard()}
 function drawOnboard(){let m=$("poOnboard");if(!m){m=document.createElement("div");m.id="poOnboard";m.className="po-onboard";document.body.appendChild(m)}
@@ -7110,17 +7131,17 @@ const steps=[
 ["Welcome to PRESSURE // OFF","A quick guided tour will show you what every important part of the app does."],
 ["Your Profile","Your Profile is your personal control center: stats, personal information, appearance, social tools and account controls."],
 ["Add Tasks","Use + Add Task to enter school work, choose a category, effort and due date. Your tasks power the rest of the dashboard."],
-["Weekly Pressure","Your 1Ã¢ÂÂ10 score summarizes workload using effort, task density and deadline proximity. It is a planning signal, not a judgment."],
+["Weekly Pressure","Your 1-10 score summarizes workload using effort, task density and deadline proximity. It is a planning signal, not a judgment."],
 ["Pressure Radar & Weekly View","Radar shows workload distribution. Weekly View lets you see where tasks are building up across the week."],
 ["Workload Assistant","Ask what to work on today, which day is hardest, or how to reduce pressure. It uses your current tasks."],
 ["Smart Reminders","Reminders help you notice deadlines and overloaded days. You can enable browser notifications when you want them."],
 ["Suggestions","Suggestions turn your workload into practical planning ideas so you can act before things pile up."],
 ["Friends & Chat","Social now has its own top-navigation tab next to Admin. Chat access follows your pressure score and completed tasks."],
 ["Settings & Appearance","Profile keeps your personal details and Settings for theme, accent, density, motion, notifications and your display name."],
-["You're Ready","That's the tour. You can replay it any time from Profile Ã¢ÂÂ Settings Ã¢ÂÂ Guided tour."]
+["You're Ready","That's the tour. You can replay it any time from Profile -> Settings -> Guided tour."]
 ];
 const i=Math.min(steps.length-1,Math.max(0,X.onboard.step));
-m.innerHTML=`<div class="po-ob-back"></div><div class="po-ob-card po-tour-card"><div class="po-ob-bar"><i style="width:${((i+1)/steps.length)*100}%"></i></div><p class="eyebrow">PRESSURE // OFF TOUR - ${i+1}/${steps.length}</p><h2>${steps[i][0]}</h2><p>${steps[i][1]}</p><div class="po-tour-icon">${["O","Ã°ÂÂÂ¤","Ã¯Â¼Â","O","Ã¢ÂÂ¦","*","!","Ã¢ÂÂ","Ã°ÂÂÂ¥","Ã¢ÂÂ","Ã¢ÂÂ"][i]}</div><div class="po-ob-note">You can skip the tour, and replay it later from your Profile settings.</div><footer><button id="poObSkip" class="pressure-secondary">${i===steps.length-1?"Close tour":"Skip tour"}</button><div><button id="poObBack" class="pressure-secondary" ${i===0?"disabled":""}>Back</button><button id="poObNext" class="pressure-primary">${i===steps.length-1?"Finish":"Next"}</button></div></footer></div>`;
+m.innerHTML=`<div class="po-ob-back"></div><div class="po-ob-card po-tour-card"><div class="po-ob-bar"><i style="width:${((i+1)/steps.length)*100}%"></i></div><p class="eyebrow">PRESSURE // OFF TOUR - ${i+1}/${steps.length}</p><h2>${steps[i][0]}</h2><p>${steps[i][1]}</p><div class="po-tour-icon">${["O","U","+","O","-","*","!","*","P","G","OK"][i]}</div><div class="po-ob-note">You can skip the tour, and replay it later from your Profile settings.</div><footer><button id="poObSkip" class="pressure-secondary">${i===steps.length-1?"Close tour":"Skip tour"}</button><div><button id="poObBack" class="pressure-secondary" ${i===0?"disabled":""}>Back</button><button id="poObNext" class="pressure-primary">${i===steps.length-1?"Finish":"Next"}</button></div></footer></div>`;
 $("poObBack").onclick=()=>{X.onboard.step=Math.max(0,i-1);saveP({onboarding:{completed:false,step:X.onboard.step}});drawOnboard()};
 $("poObNext").onclick=()=>i===steps.length-1?finishOnboard():(X.onboard.step=i+1,saveP({onboarding:{completed:false,step:X.onboard.step}}),drawOnboard());
 $("poObSkip").onclick=finishOnboard

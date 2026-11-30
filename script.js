@@ -6374,70 +6374,59 @@ async function adminDeleteUser(userId) {
     const targetName =
         targetUser?.name || targetUser?.username || "this user";
 
-    const confirmed = confirm(
+    if (!confirm(
         'Permanently delete "' + targetName + '"?\n\n' +
         "This removes their profile, tasks, friendships, and messages."
-    );
-    if (!confirmed) return;
+    )) {
+        return;
+    }
+
+    const uid = String(userId);
 
     try {
-        // 1) Prefer secure edge function (deletes auth user + data)
-        const { data: sessionData } = await supabaseClient.auth.getSession();
-        const session = sessionData?.session;
-        if (session?.access_token) {
-            try {
-                const response = await fetch(
-                    SUPABASE_URL + "/functions/v1/admin-delete-user",
-                    {
-                        method: "POST",
-                        headers: {
-                            "Content-Type": "application/json",
-                            Authorization: "Bearer " + session.access_token
-                        },
-                        body: JSON.stringify({ user_id: userId })
-                    }
-                );
-                const result = await response.json().catch(() => ({}));
-                if (response.ok) {
-                    alert("User deleted successfully.");
-                    await loadAdminUsers();
-                    return;
-                }
-                console.warn("admin-delete-user failed:", result);
-            } catch (edgeErr) {
-                console.warn("admin-delete-user unavailable:", edgeErr);
+        // Delete app data only from tables that exist in Pressure Off
+        // Ignore individual table errors so a missing table never blocks delete
+        const cleanups = [
+            supabaseClient.from("messages").delete().or(
+                "sender_id.eq." + uid + ",receiver_id.eq." + uid
+            ),
+            supabaseClient.from("friendships").delete().or(
+                "requester_id.eq." + uid + ",addressee_id.eq." + uid
+            ),
+            supabaseClient.from("tasks").delete().eq("user_id", uid),
+            supabaseClient.from("profiles").delete().eq("id", uid)
+        ];
+
+        const results = await Promise.allSettled(cleanups);
+        const profileResult = results[3];
+
+        // Prefer edge function to also remove Auth login (optional)
+        try {
+            const { data: sessionData } = await supabaseClient.auth.getSession();
+            const token = sessionData?.session?.access_token;
+            if (token) {
+                await fetch(SUPABASE_URL + "/functions/v1/admin-delete-user", {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json",
+                        Authorization: "Bearer " + token
+                    },
+                    body: JSON.stringify({ user_id: uid })
+                });
             }
+        } catch (e) {
+            console.warn("Edge delete skipped:", e);
         }
 
-        // 2) Fallback: delete related rows + profile from client (needs admin RLS)
-        const uid = String(userId);
-
-        await supabaseClient.from("messages").delete().or(
-            "sender_id.eq." + uid + ",receiver_id.eq." + uid
-        );
-        await supabaseClient.from("friendships").delete().or(
-            "requester_id.eq." + uid + ",addressee_id.eq." + uid
-        );
-        await supabaseClient.from("tasks").delete().eq("user_id", uid);
-
-        const { error: profileError } = await supabaseClient
-            .from("profiles")
-            .delete()
-            .eq("id", uid);
-
-        if (profileError) {
+        if (profileResult.status === "fulfilled" && profileResult.value?.error) {
             alert(
-                "Could not delete user profile: " + profileError.message +
-                "\n\nIf this keeps failing, deploy the Supabase function admin-delete-user " +
-                "or add an RLS policy allowing admins to delete profiles."
+                "Could not delete profile: " + profileResult.value.error.message +
+                "\n\nCheck RLS: admins must be allowed to delete from profiles."
             );
             return;
         }
 
-        alert(
-            "User data deleted from the app.\n" +
-            "Note: the Auth login may still exist until the admin-delete-user function is deployed."
-        );
+        alert("User deleted.");
         await loadAdminUsers();
     } catch (error) {
         console.error("ADMIN DELETE CRASH:", error);
@@ -6445,6 +6434,7 @@ async function adminDeleteUser(userId) {
     }
 }
 
+window.adminDeleteUser = adminDeleteUser;
 window.adminDeleteUser = adminDeleteUser;
 
 

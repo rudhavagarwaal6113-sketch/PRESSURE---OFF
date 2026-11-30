@@ -6346,204 +6346,106 @@ function renderAdminUsers(users) {
 ========================================================= */
 
 async function adminDeleteUser(userId) {
-
     if (!currentUser) {
-
-        alert(
-            "You must be logged in."
-        );
-
+        alert("You must be logged in.");
         return;
-
     }
-
-
     if (!isCurrentUserAdmin()) {
-
-        alert(
-            "Admin access required."
-        );
-
+        alert("Admin access required.");
         return;
-
     }
-
-
     if (!userId) {
-
-        alert(
-            "No user selected."
-        );
-
+        alert("No user selected.");
         return;
-
+    }
+    if (String(userId) === String(currentUser.id)) {
+        alert("You cannot delete your own admin account.");
+        return;
     }
 
-
-    if (
-        String(userId) ===
-        String(currentUser.id)
-    ) {
-
-        alert(
-            "You cannot delete your own admin account."
-        );
-
+    const targetUser = (adminUsers || []).find(
+        user => String(user.id) === String(userId)
+    );
+    if (targetUser && targetUser.is_admin === true) {
+        alert("Admin accounts are protected and cannot be deleted.");
         return;
-
     }
-
-
-    const targetUser =
-        adminUsers.find(
-            user =>
-                String(user.id) ===
-                String(userId)
-        );
-
-
-    if (
-        targetUser &&
-        targetUser.is_admin === true
-    ) {
-
-        alert(
-            "Admin accounts are protected and cannot be deleted."
-        );
-
-        return;
-
-    }
-
 
     const targetName =
-        targetUser?.name ||
-        targetUser?.username ||
-        "this user";
+        targetUser?.name || targetUser?.username || "this user";
 
-
-    const confirmed =
-        confirm(
-            `Permanently delete "${targetName}"?\n\nThis will remove their account and associated data.`
-        );
-
-
-    if (!confirmed) {
-        return;
-    }
-
+    const confirmed = confirm(
+        'Permanently delete "' + targetName + '"?\n\n' +
+        "This removes their profile, tasks, friendships, and messages."
+    );
+    if (!confirmed) return;
 
     try {
-
-        console.log(
-            "ADMIN DELETE:",
-            userId
-        );
-
-
-        const session =
-            await getAdminSession();
-
-
-        if (!session) {
-
-            alert(
-                "Your login session has expired."
-            );
-
-            return;
-
-        }
-
-
-        const response =
-            await fetch(
-                `${SUPABASE_URL}/functions/v1/admin-delete-user`,
-                {
-                    method: "POST",
-
-                    headers: {
-                        "Content-Type":
-                            "application/json",
-
-                        "Authorization":
-                            `Bearer ${session.access_token}`
-                    },
-
-                    body: JSON.stringify({
-
-                        user_id:
-                            userId
-
-                    })
-
+        // 1) Prefer secure edge function (deletes auth user + data)
+        const { data: sessionData } = await supabaseClient.auth.getSession();
+        const session = sessionData?.session;
+        if (session?.access_token) {
+            try {
+                const response = await fetch(
+                    SUPABASE_URL + "/functions/v1/admin-delete-user",
+                    {
+                        method: "POST",
+                        headers: {
+                            "Content-Type": "application/json",
+                            Authorization: "Bearer " + session.access_token
+                        },
+                        body: JSON.stringify({ user_id: userId })
+                    }
+                );
+                const result = await response.json().catch(() => ({}));
+                if (response.ok) {
+                    alert("User deleted successfully.");
+                    await loadAdminUsers();
+                    return;
                 }
-            );
-
-
-        let result;
-
-
-        try {
-
-            result =
-                await response.json();
-
-        } catch {
-
-            result = {};
-
+                console.warn("admin-delete-user failed:", result);
+            } catch (edgeErr) {
+                console.warn("admin-delete-user unavailable:", edgeErr);
+            }
         }
 
+        // 2) Fallback: delete related rows + profile from client (needs admin RLS)
+        const uid = String(userId);
 
-        if (!response.ok) {
+        await supabaseClient.from("messages").delete().or(
+            "sender_id.eq." + uid + ",receiver_id.eq." + uid
+        );
+        await supabaseClient.from("friendships").delete().or(
+            "requester_id.eq." + uid + ",addressee_id.eq." + uid
+        );
+        await supabaseClient.from("tasks").delete().eq("user_id", uid);
 
-            console.error(
-                "ADMIN DELETE ERROR:",
-                result
-            );
+        const { error: profileError } = await supabaseClient
+            .from("profiles")
+            .delete()
+            .eq("id", uid);
 
-
+        if (profileError) {
             alert(
-                result.error ||
-                "Could not delete user."
+                "Could not delete user profile: " + profileError.message +
+                "\n\nIf this keeps failing, deploy the Supabase function admin-delete-user " +
+                "or add an RLS policy allowing admins to delete profiles."
             );
-
-
             return;
-
         }
 
-
-        console.log(
-            "USER DELETED:",
-            result
-        );
-
-
         alert(
-            "User deleted successfully."
+            "User data deleted from the app.\n" +
+            "Note: the Auth login may still exist until the admin-delete-user function is deployed."
         );
-
-
         await loadAdminUsers();
-
-
     } catch (error) {
-
-        console.error(
-            "ADMIN DELETE CRASH:",
-            error
-        );
-
-
-        alert(
-            "Something went wrong while deleting the user."
-        );
-
+        console.error("ADMIN DELETE CRASH:", error);
+        alert("Something went wrong while deleting the user.");
     }
-
 }
+
+window.adminDeleteUser = adminDeleteUser;
 
 
 window.adminDeleteUser =

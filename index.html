@@ -326,76 +326,53 @@
              DASHBOARD GRID
         ================================================== -->
 
-        <section class="dashboard-grid">
-
-
-            <!-- =================================================
-                 PRESSURE SCORE
-            ================================================== -->
-
-            <article class="card score-card">
-
+                   <!-- RECOVERY MODE -->
+            <article id="recoveryCard" class="card recovery-card hidden">
                 <div class="card-heading">
-
                     <div>
-
-                        <p class="eyebrow">
-                            THIS WEEK
-                        </p>
-
-                        <h2>
-                            Weekly Pressure
-                        </h2>
-
+                        <p class="eyebrow">HIGH PRESSURE</p>
+                        <h2>Recovery Mode</h2>
                     </div>
-
-                    <span class="card-icon">
-                        O
-                    </span>
-
+                    <span class="card-icon">R</span>
                 </div>
+                <p class="recovery-intro">Pressure is high. Pick one small action to start bringing it down.</p>
+                <div id="recoveryActions" class="recovery-actions"></div>
+            </article>
 
-                <div class="score-layout">
-
-                    <div
-                        id="scoreRing"
-                        class="score-ring"
-                    >
-
-                        <div class="score-inner">
-
-                            <strong id="score">
-                                1
-                            </strong>
-
-                            <span>
-                                / 10
-                            </span>
-
-                        </div>
-
-                    </div>
-
+            <!-- DEADLINE STORM -->
+            <article class="card storm-card">
+                <div class="card-heading">
                     <div>
-
-                        <h3 id="scoreLabel">
-                            Calm week
-                        </h3>
-
-                        <p id="totalHours">
-                            0h planned
-                        </p>
-
-                        <p class="muted">
-                            Based on effort,
-                            task density and
-                            deadline proximity.
-                        </p>
-
+                        <p class="eyebrow">FORECAST</p>
+                        <h2>Deadline Storm</h2>
                     </div>
-
+                    <span class="card-icon">S</span>
                 </div>
+                <div id="stormBars" class="storm-bars"></div>
+                <p id="stormInsight" class="storm-insight"></p>
+            </article>
 
+            <!-- FOCUS CAPSULE -->
+            <article class="card focus-card">
+                <div class="card-heading">
+                    <div>
+                        <p class="eyebrow">FOCUS</p>
+                        <h2>Focus Capsule</h2>
+                    </div>
+                    <span class="card-icon">F</span>
+                </div>
+                <p class="focus-intro">One task. One block. No switching.</p>
+                <select id="focusTaskSelect" class="focus-select"></select>
+                <div class="focus-row">
+                    <button type="button" class="pressure-secondary" data-focus-mins="25">25 min</button>
+                    <button type="button" class="pressure-secondary" data-focus-mins="50">50 min</button>
+                    <button type="button" class="pressure-primary" id="focusStartBtn">Start</button>
+                </div>
+                <div id="focusTimer" class="focus-timer hidden">
+                    <strong id="focusCountdown">25:00</strong>
+                    <p id="focusTaskLabel"></p>
+                    <button type="button" class="pressure-secondary" id="focusStopBtn">Stop</button>
+                </div>
             </article>
 
 

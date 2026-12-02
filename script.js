@@ -7176,3 +7176,274 @@ window.poProfileHub=poProfileHub;
     setTimeout(bindButtons, 3000);
     window.poBindSocialButtons = bindButtons;
 })();
+/* =========================================================
+   PRESSURE OFF - RECOVERY + STORM + FOCUS (full pack)
+========================================================= */
+(function pressureToolsPack() {
+    let focusTimerId = null;
+    let focusEndsAt = 0;
+    let focusSelectedMins = 25;
+
+    function esc(s) {
+        return String(s ?? "").replace(/[&<>"']/g, (c) =>
+            ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])
+        );
+    }
+
+    function getScore() {
+        return typeof calculateWeeklyScore === "function" ? calculateWeeklyScore() : 1;
+    }
+
+    function sortedTasks() {
+        return [...(currentTasks || [])].sort((a, b) => {
+            const pa = typeof getTaskPressure === "function" ? getTaskPressure(a) : 0;
+            const pb = typeof getTaskPressure === "function" ? getTaskPressure(b) : 0;
+            return pb - pa;
+        });
+    }
+
+    /* ---------- Recovery Mode ---------- */
+    function renderRecoveryMode() {
+        const card = document.getElementById("recoveryCard");
+        const box = document.getElementById("recoveryActions");
+        if (!card || !box) return;
+
+        const score = getScore();
+        if (score < 8) {
+            card.classList.add("hidden");
+            return;
+        }
+        card.classList.remove("hidden");
+
+        const tasks = sortedTasks();
+        const top = tasks[0];
+        const heavy = tasks.find((t) => Number(t.effort) >= 2) || top;
+        const actions = [];
+
+        if (top) {
+            actions.push({
+                id: "start-top",
+                title: "Start the highest-pressure task",
+                text: '"' + (top.name || "Task") + '" first — 25 focused minutes.',
+                run: () => {
+                    const sel = document.getElementById("focusTaskSelect");
+                    if (sel) sel.value = String(top.id);
+                    focusSelectedMins = 25;
+                    startFocus();
+                },
+            });
+        }
+
+        if (heavy) {
+            actions.push({
+                id: "split-heavy",
+                title: "Split a heavy task",
+                text: '"' + (heavy.name || "Task") + '" looks large. Break it into 2 smaller sessions.',
+                run: () => {
+                    alert(
+                        "Open that task and lower effort or add a second smaller task for the rest. " +
+                        "Splitting reduces single-day overload."
+                    );
+                },
+            });
+        }
+
+        actions.push({
+            id: "break",
+            title: "Take a 10-minute reset",
+            text: "Stand up, water, no new tasks. Then return to one item only.",
+            run: () => {
+                alert("Timer idea: 10 minutes off, then one task only. Chat stays limited while pressure is high.");
+            },
+        });
+
+        box.innerHTML = actions
+            .map(
+                (a) =>
+                    '<div class="recovery-action"><div><strong>' +
+                    esc(a.title) +
+                    "</strong><span>" +
+                    esc(a.text) +
+                    '</span></div><button type="button" class="pressure-primary pressure-small" data-recovery="' +
+                    esc(a.id) +
+                    '">Do it</button></div>'
+            )
+            .join("");
+
+        box.querySelectorAll("[data-recovery]").forEach((btn) => {
+            btn.onclick = () => {
+                const a = actions.find((x) => x.id === btn.getAttribute("data-recovery"));
+                a?.run?.();
+            };
+        });
+    }
+
+    /* ---------- Deadline Storm ---------- */
+    function renderDeadlineStorm() {
+        const bars = document.getElementById("stormBars");
+        const insight = document.getElementById("stormInsight");
+        if (!bars) return;
+
+        const week =
+            typeof getWeekData === "function"
+                ? getWeekData()
+                : Array.from({ length: 7 }, (_, i) => {
+                      const d = new Date();
+                      d.setHours(0, 0, 0, 0);
+                      d.setDate(d.getDate() + i);
+                      return { date: d, hours: 0, tasks: [] };
+                  });
+
+        const maxHours = Math.max(1, ...week.map((d) => Number(d.hours) || 0));
+
+        bars.innerHTML = week
+            .map((day) => {
+                const hours = Number(day.hours) || 0;
+                const h = Math.max(6, Math.round((hours / maxHours) * 100));
+                const cls = hours >= 5 ? "hot" : hours >= 3 ? "warm" : "";
+                const label =
+                    typeof getDayName === "function"
+                        ? getDayName(day.date).slice(0, 3)
+                        : String(day.date).slice(0, 3);
+                return (
+                    '<div class="storm-day ' +
+                    cls +
+                    '"><div class="bar" style="height:' +
+                    h +
+                    'px" title="' +
+                    hours +
+                    'h"></div><small>' +
+                    esc(label) +
+                    "</small></div>"
+                );
+            })
+            .join("");
+
+        if (insight) {
+            const worst = [...week].sort((a, b) => (b.hours || 0) - (a.hours || 0))[0];
+            if (!currentTasks?.length) {
+                insight.textContent = "Add tasks to forecast overload days.";
+            } else if (worst && (worst.hours || 0) >= 5) {
+                const name =
+                    typeof getDayName === "function" ? getDayName(worst.date) : "That day";
+                insight.textContent =
+                    name +
+                    " looks like a storm (~" +
+                    (typeof formatHours === "function"
+                        ? formatHours(worst.hours)
+                        : worst.hours + "h") +
+                    "). Move one heavy task earlier if you can.";
+            } else {
+                insight.textContent = "No major storm this week. Keep deadlines spread out.";
+            }
+        }
+    }
+
+    /* ---------- Focus Capsule ---------- */
+    function fillFocusTasks() {
+        const sel = document.getElementById("focusTaskSelect");
+        if (!sel) return;
+        const tasks = sortedTasks();
+        const prev = sel.value;
+        sel.innerHTML =
+            '<option value="">Select a task...</option>' +
+            tasks
+                .map(
+                    (t) =>
+                        '<option value="' +
+                        esc(t.id) +
+                        '">' +
+                        esc(t.name || "Task") +
+                        "</option>"
+                )
+                .join("");
+        if (prev) sel.value = prev;
+    }
+
+    function formatMMSS(ms) {
+        const total = Math.max(0, Math.ceil(ms / 1000));
+        const m = String(Math.floor(total / 60)).padStart(2, "0");
+        const s = String(total % 60).padStart(2, "0");
+        return m + ":" + s;
+    }
+
+    function stopFocus(completed) {
+        if (focusTimerId) clearInterval(focusTimerId);
+        focusTimerId = null;
+        focusEndsAt = 0;
+        const panel = document.getElementById("focusTimer");
+        if (panel) panel.classList.add("hidden");
+        if (completed) {
+            alert("Focus capsule complete. Nice work — pick the next task when ready.");
+        }
+    }
+
+    function tickFocus() {
+        const left = focusEndsAt - Date.now();
+        const el = document.getElementById("focusCountdown");
+        if (el) el.textContent = formatMMSS(left);
+        if (left <= 0) stopFocus(true);
+    }
+
+    function startFocus() {
+        const sel = document.getElementById("focusTaskSelect");
+        const id = sel?.value;
+        if (!id) {
+            alert("Select a task first.");
+            return;
+        }
+        const task = (currentTasks || []).find((t) => String(t.id) === String(id));
+        const panel = document.getElementById("focusTimer");
+        const label = document.getElementById("focusTaskLabel");
+        if (!panel) return;
+
+        if (focusTimerId) clearInterval(focusTimerId);
+        focusEndsAt = Date.now() + focusSelectedMins * 60 * 1000;
+        panel.classList.remove("hidden");
+        if (label) label.textContent = task?.name || "Focus session";
+        tickFocus();
+        focusTimerId = setInterval(tickFocus, 250);
+    }
+
+    function bindFocusUI() {
+        document.querySelectorAll("[data-focus-mins]").forEach((btn) => {
+            btn.onclick = () => {
+                focusSelectedMins = Number(btn.getAttribute("data-focus-mins")) || 25;
+                document.querySelectorAll("[data-focus-mins]").forEach((b) => {
+                    b.classList.toggle("pressure-primary", b === btn);
+                    b.classList.toggle("pressure-secondary", b !== btn);
+                });
+            };
+        });
+        const start = document.getElementById("focusStartBtn");
+        const stop = document.getElementById("focusStopBtn");
+        if (start) start.onclick = startFocus;
+        if (stop) stop.onclick = () => stopFocus(false);
+    }
+
+    function renderPressureTools() {
+        renderRecoveryMode();
+        renderDeadlineStorm();
+        fillFocusTasks();
+    }
+
+    // Hook into dashboard refresh
+    const _renderDashboard = window.renderDashboard || renderDashboard;
+    window.renderDashboard = function () {
+        _renderDashboard.apply(this, arguments);
+        try {
+            renderPressureTools();
+        } catch (e) {
+            console.warn("pressure tools:", e);
+        }
+    };
+
+    if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", bindFocusUI);
+    } else {
+        bindFocusUI();
+    }
+
+    // first paint if already logged in
+    setTimeout(renderPressureTools, 800);
+})();

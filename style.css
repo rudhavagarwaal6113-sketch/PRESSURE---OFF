@@ -2462,3 +2462,173 @@ button,input,select,textarea{font:inherit}
   padding-left: 18px;
   opacity: 0.85;
 }
+
+
+/* ===== Product polish v1 ===== */
+.dashboard-grid,
+section.dashboard-grid,
+.app > section:has(.card) {
+  /* fallback handled by existing grid */
+}
+
+.score-card {
+  grid-column: 1 / -1;
+}
+.score-layout {
+  display: flex;
+  align-items: center;
+  gap: 28px;
+  flex-wrap: wrap;
+}
+.score-ring {
+  width: 120px;
+  height: 120px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: conic-gradient(var(--blue, #5b8cff) 10%, rgba(91,140,255,.08) 10%);
+  flex-shrink: 0;
+}
+.score-core {
+  width: 92px;
+  height: 92px;
+  border-radius: 50%;
+  background: rgba(8, 12, 24, 0.92);
+  display: grid;
+  place-items: center;
+  text-align: center;
+  line-height: 1.1;
+}
+.score-core strong {
+  font-size: 34px;
+  font-weight: 800;
+}
+.score-core span {
+  font-size: 12px;
+  opacity: 0.55;
+}
+.score-meta {
+  min-width: 180px;
+}
+.score-label {
+  font-size: 20px;
+  font-weight: 700;
+  margin: 0 0 4px;
+}
+.score-hours {
+  margin: 0;
+  opacity: 0.7;
+  font-size: 14px;
+}
+.score-hint {
+  margin: 10px 0 0;
+  font-size: 12px;
+  opacity: 0.5;
+}
+.chat-access-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 6px 10px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  border: 1px solid rgba(255,255,255,0.1);
+  background: rgba(255,255,255,0.05);
+}
+.chat-access-badge.full {
+  border-color: rgba(80, 200, 120, 0.35);
+  color: #8dffb0;
+}
+.chat-access-badge.limited {
+  border-color: rgba(255, 176, 32, 0.4);
+  color: #ffd38a;
+}
+.chat-access-badge.locked {
+  border-color: rgba(255, 105, 117, 0.4);
+  color: #ff9aa3;
+}
+
+.recovery-card {
+  grid-column: 1 / -1;
+  border-color: rgba(255, 105, 117, 0.4);
+  background: linear-gradient(135deg, rgba(255,105,117,0.12), rgba(255,255,255,0.03));
+}
+
+.card-heading h2 {
+  font-size: clamp(18px, 2.2vw, 22px);
+  margin: 2px 0 0;
+}
+.eyebrow {
+  letter-spacing: 0.12em;
+  font-size: 10px;
+  opacity: 0.55;
+}
+
+.hero h1 {
+  font-size: clamp(28px, 5vw, 40px);
+  line-height: 1.15;
+}
+.hero-description {
+  max-width: 36ch;
+  opacity: 0.7;
+}
+
+.po-toast {
+  position: fixed;
+  left: 50%;
+  bottom: 28px;
+  transform: translateX(-50%) translateY(12px);
+  z-index: 9999;
+  padding: 12px 18px;
+  border-radius: 12px;
+  background: rgba(20, 24, 38, 0.95);
+  border: 1px solid rgba(255,255,255,0.12);
+  box-shadow: 0 16px 40px rgba(0,0,0,0.35);
+  font-size: 14px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s ease, transform 0.2s ease;
+  max-width: min(420px, calc(100vw - 32px));
+  text-align: center;
+}
+.po-toast.show {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+.po-toast.hidden {
+  display: block; /* controlled by opacity */
+}
+
+.app-footer {
+  opacity: 0.45;
+  font-size: 12px;
+  text-align: center;
+  padding: 28px 16px 40px;
+}
+
+/* Quieter cards */
+.card {
+  border-radius: 18px;
+}
+.ai-disclaimer, .disclaimer {
+  font-size: 11px;
+  opacity: 0.45;
+}
+
+@media (max-width: 720px) {
+  .score-layout {
+    gap: 16px;
+  }
+  .score-ring {
+    width: 100px;
+    height: 100px;
+  }
+  .score-core {
+    width: 76px;
+    height: 76px;
+  }
+  .score-core strong {
+    font-size: 28px;
+  }
+}

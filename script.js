@@ -1173,6 +1173,19 @@ async function finishAuthentication() {
 
     updateAdminVisibility();
     startAccountGuard();
+
+    // Auto-start guided tour for users who have not completed it
+    setTimeout(function () {
+        try {
+            if (typeof window.onboard === "function") {
+                window.onboard(false);
+            } else if (typeof onboard === "function") {
+                onboard(false);
+            }
+        } catch (e) {
+            console.warn("tour start failed", e);
+        }
+    }, 400);
 }
 
 
@@ -7024,15 +7037,21 @@ function renderSettings(){const p=P();$("poSettingsPageContent").innerHTML=`<div
 function appearance(){const p=P();document.documentElement.style.setProperty("--po-accent",p.accent||"#5B8CFF");document.body.dataset.poTheme=p.theme||"midnight";document.body.dataset.poDensity=p.density||"comfortable";document.body.classList.toggle("po-reduced",!!p.reducedMotion)}
 async function notifications(){if(!currentUser)return;pages();hide();$("poNotificationsPage").classList.remove("hidden");const[f,m]=await Promise.all([supabaseClient.from("friendships").select("id,requester_id").eq("addressee_id",currentUser.id).eq("status","pending"),supabaseClient.from("messages").select("id,sender_id,body,created_at").eq("receiver_id",currentUser.id).is("read_at",null).order("created_at",{ascending:false}).limit(20)]);const ids=[...(f.data||[]).map(x=>x.requester_id),...(m.data||[]).map(x=>x.sender_id)];let ps=[];if(ids.length){const r=await supabaseClient.from("profiles").select("id,username,name").in("id",[...new Set(ids)]);ps=r.data||[]}const map=new Map(ps.map(p=>[p.id,p]));$("poNotificationsPageContent").innerHTML=`<div class="po-two"><div class="po-card"><p class="eyebrow">FRIENDS</p><h2>${f.data?.length||0} requests</h2><p class="po-muted">${f.data?.length?"Open Social -> Requests to respond.":"No pending friend requests."}</p></div><div class="po-card"><p class="eyebrow">MESSAGES</p><h2>${m.data?.length||0} unread</h2><div class="po-list">${(m.data||[]).map(x=>person(map.get(x.sender_id)||{},`<button class="pressure-primary pressure-small" data-nc="${x.sender_id}">Open chat</button>`)).join("")||'<div class="po-empty">No unread messages.</div>'}</div></div></div><div class="po-card"><p class="eyebrow">WORKLOAD</p><h2>Dashboard reminders</h2><p class="po-muted">Your existing Smart Reminders and workload alerts remain on the dashboard.</p></div>`;$("poNotificationsPageContent").querySelectorAll("[data-nc]").forEach(b=>b.onclick=()=>{X.friend=b.dataset.nc;window.poSocial?.();X.tab="chat";renderSocial()})}
 async function deleteAccount(){if(!confirm("Permanently delete your account? This cannot be undone."))return;const{data:{session}}=await supabaseClient.auth.getSession();if(!session)return alert("Your session expired.");const r=await fetch(`${SUPABASE_URL}/functions/v1/delete-my-account`,{method:"POST",headers:{"Content-Type":"application/json","Authorization":`Bearer ${session.access_token}`}}),j=await r.json().catch(()=>({}));if(!r.ok)return alert(j.error||"Could not delete account.");await supabaseClient.auth.signOut();location.reload()}
-function onboard(force=false){
-    if(!currentUser||!currentProfile)return;
-    const p=P();
-    // Show tour unless the user already completed/skipped it
-    if(!force && p.onboarding && p.onboarding.completed===true)return;
-    X.onboard={step:Number(p.onboarding?.step||0)};
+function onboard(force){
+    force = !!force;
+    if(!currentUser || !currentProfile) return;
+
+    var p = (typeof P === "function") ? P() : ((currentProfile && currentProfile.preferences) || {});
+    var done = p && p.onboarding && p.onboarding.completed === true;
+
+    // Only skip if already completed (unless force replay from Settings)
+    if(!force && done) return;
+
+    X.onboard = { step: Number((p.onboarding && p.onboarding.step) || 0) };
     drawOnboard();
 }
-window.onboard=onboard;
+window.onboard = onboard;
+function drawOnboard(){let m=$("poOnboard");if(!m){m=document.createElement("div");m.id="poOnboard";m.className="po-onboard";document.body.appendChild(m)}
 const steps=[
 ["Welcome to PRESSURE // OFF","A short tour of the tools that help you see pressure before it piles up."],
 ["Your Profile","Profile is your control center: stats, personal info, Appearance, Social, and account controls."],
@@ -7056,6 +7075,9 @@ $("poObNext").onclick=()=>i===steps.length-1?finishOnboard():(X.onboard.step=i+1
 $("poObSkip").onclick=finishOnboard
 }
 async function finishOnboard(){await saveP({onboarding:{completed:true,step:12,skipped:false}});$("poOnboard")?.remove()}
+function init(){try{nav();}catch(e){}try{if(typeof pages==="function")pages();}catch(e){}try{appearance();}catch(e){}if(currentUser&&currentProfile){try{onboard();}catch(e){}try{if(typeof data==="function")data();}catch(e){}try{realtime();}catch(e){}}}
+document.addEventListener("DOMContentLoaded",()=>setTimeout(init,500));setTimeout(init,900);
+window.PRESSURE_OFF_GUIDED_SOCIAL_V3=X; window.poOpenSettings=settings; window.poSocial=()=>{pages();hide();$("poSocialPage").classList.remove("hidden");X.tab="discover";data().then(()=>renderSocial());scrollTo(0,0)}; try{window.poRenderSocial=typeof renderSocial==="function"?renderSocial:function(){};}catch(e){window.poRenderSocial=function(){};}
 try{window.poData=typeof data==="function"?data:async function(){};}catch(e){window.poData=async function(){};}
 })();
 

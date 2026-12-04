@@ -7212,6 +7212,56 @@ window.poProfileHub=poProfileHub;
     setTimeout(bindButtons, 3000);
     window.poBindSocialButtons = bindButtons;
 })();
+
+/* =========================================================
+   TOAST + CHAT BADGE POLISH
+========================================================= */
+function showToast(message, ms) {
+    ms = ms || 2800;
+    var el = document.getElementById("poToast");
+    if (!el) {
+        el = document.createElement("div");
+        el.id = "poToast";
+        el.className = "po-toast";
+        document.body.appendChild(el);
+    }
+    el.textContent = message;
+    el.classList.remove("hidden");
+    el.classList.add("show");
+    clearTimeout(showToast._t);
+    showToast._t = setTimeout(function () {
+        el.classList.remove("show");
+    }, ms);
+}
+window.showToast = showToast;
+
+function updateChatAccessBadge() {
+    var badge = document.getElementById("chatAccessBadge");
+    if (!badge || typeof getChatAccess !== "function") return;
+    var access = getChatAccess();
+    badge.classList.remove("full", "limited", "locked");
+    if (access.mode === "full") {
+        badge.classList.add("full");
+        badge.textContent = "Chat: Full";
+    } else if (access.mode === "limited") {
+        badge.classList.add("limited");
+        badge.textContent = "Chat: Limited";
+    } else {
+        badge.classList.add("locked");
+        badge.textContent = "Chat: Locked";
+    }
+}
+
+(function patchRenderDashboardBadge() {
+    var prev = window.renderDashboard;
+    if (typeof prev !== "function" && typeof renderDashboard === "function") prev = renderDashboard;
+    if (typeof prev !== "function") return;
+    window.renderDashboard = function () {
+        prev.apply(this, arguments);
+        try { updateChatAccessBadge(); } catch (e) {}
+    };
+})();
+
 /* =========================================================
    PRESSURE OFF - RECOVERY + STORM + FOCUS + RECEIPT
 ========================================================= */
@@ -7531,13 +7581,11 @@ window.poProfileHub=poProfileHub;
         if (completed) {
             const s = readFocusStats();
             writeFocusStats(s.sessions + 1, s.minutes + planned);
-            alert(
-                "Focus capsule complete (" +
-                    planned +
-                    " min on " +
-                    (focusActiveTaskName || "your task") +
-                    "). Nice work."
-            );
+            if (typeof showToast === "function") {
+                showToast("Focus complete · " + planned + " min on " + (focusActiveTaskName || "your task"));
+            } else {
+                alert("Focus complete (" + planned + " min).");
+            }
             renderWeeklyReceipt();
         }
     }

@@ -7026,7 +7026,7 @@ const steps=[
 ["Weekly Pressure","Your 1-10 score is a planning signal from effort, task density, and deadline proximity - not a judgment."],
 ["Pressure Radar & Week","Radar shows distribution. Weekly View shows where work stacks across the next days."],
 ["Deadline Storm","Forecast bars highlight overload days early so you can move work before a storm hits."],
-["Focus Capsule","Pick one task and a timer (25, 50, or custom minutes). One block, no switching."],
+["Focus Capsule","Pick one task and a timer (15, 25, 50, or custom minutes). One block, no switching."],
 ["Recovery Mode","If pressure hits 8-10, Recovery Mode offers small actions to start bringing load down."],
 ["Study Coach","Ask what to do today, which day is hardest, or how to reduce pressure. It uses your live tasks."],
 ["Reminders & Suggestions","Smart Reminders flag deadlines. Suggestions turn workload into practical next steps."],
@@ -7041,7 +7041,7 @@ $("poObBack").onclick=()=>{X.onboard.step=Math.max(0,i-1);saveP({onboarding:{com
 $("poObNext").onclick=()=>i===steps.length-1?finishOnboard():(X.onboard.step=i+1,saveP({onboarding:{completed:false,step:X.onboard.step}}),drawOnboard());
 $("poObSkip").onclick=finishOnboard
 }
-async function finishOnboard(){await saveP({onboarding:{completed:true,step:steps.length-1,skipped:false}});$("poOnboard")?.remove()}
+async function finishOnboard(){await saveP({onboarding:{completed:true,step:12,skipped:false}});$("poOnboard")?.remove()}
 try{window.poData=typeof data==="function"?data:async function(){};}catch(e){window.poData=async function(){};}
 })();
 
@@ -7177,12 +7177,13 @@ window.poProfileHub=poProfileHub;
     window.poBindSocialButtons = bindButtons;
 })();
 /* =========================================================
-   PRESSURE OFF - RECOVERY + STORM + FOCUS (full pack)
+   PRESSURE OFF - RECOVERY + STORM + FOCUS + RECEIPT
 ========================================================= */
 (function pressureToolsPack() {
     let focusTimerId = null;
     let focusEndsAt = 0;
     let focusSelectedMins = 25;
+    let focusActiveTaskName = "";
 
     function esc(s) {
         return String(s ?? "").replace(/[&<>"']/g, (c) =>
@@ -7202,7 +7203,47 @@ window.poProfileHub=poProfileHub;
         });
     }
 
-    /* ---------- Recovery Mode ---------- */
+    function focusStatsKey() {
+        const id = (typeof currentUser !== "undefined" && currentUser?.id) || "anon";
+        return "po_focus_stats_" + id;
+    }
+
+    function readFocusStats() {
+        try {
+            const raw = localStorage.getItem(focusStatsKey());
+            const today = new Date().toDateString();
+            if (!raw) return { date: today, sessions: 0, minutes: 0 };
+            const parsed = JSON.parse(raw);
+            if (parsed.date !== today) return { date: today, sessions: 0, minutes: 0 };
+            return {
+                date: today,
+                sessions: Number(parsed.sessions) || 0,
+                minutes: Number(parsed.minutes) || 0
+            };
+        } catch (e) {
+            return { date: new Date().toDateString(), sessions: 0, minutes: 0 };
+        }
+    }
+
+    function writeFocusStats(sessions, minutes) {
+        localStorage.setItem(
+            focusStatsKey(),
+            JSON.stringify({
+                date: new Date().toDateString(),
+                sessions: sessions,
+                minutes: minutes
+            })
+        );
+        renderFocusStats();
+    }
+
+    function renderFocusStats() {
+        const el = document.getElementById("focusStats");
+        if (!el) return;
+        const s = readFocusStats();
+        el.textContent = "Sessions today: " + s.sessions + " · Minutes today: " + s.minutes;
+    }
+
     function renderRecoveryMode() {
         const card = document.getElementById("recoveryCard");
         const box = document.getElementById("recoveryActions");
@@ -7224,13 +7265,15 @@ window.poProfileHub=poProfileHub;
             actions.push({
                 id: "start-top",
                 title: "Start the highest-pressure task",
-                text: '"' + (top.name || "Task") + '" first — 25 focused minutes.',
-                run: () => {
+                text: '"' + (top.name || "Task") + '" first - one focused block.',
+                run: function () {
                     const sel = document.getElementById("focusTaskSelect");
                     if (sel) sel.value = String(top.id);
                     focusSelectedMins = 25;
+                    const custom = document.getElementById("focusCustomMins");
+                    if (custom) custom.value = "25";
                     startFocus();
-                },
+                }
             });
         }
 
@@ -7239,12 +7282,11 @@ window.poProfileHub=poProfileHub;
                 id: "split-heavy",
                 title: "Split a heavy task",
                 text: '"' + (heavy.name || "Task") + '" looks large. Break it into 2 smaller sessions.',
-                run: () => {
+                run: function () {
                     alert(
-                        "Open that task and lower effort or add a second smaller task for the rest. " +
-                        "Splitting reduces single-day overload."
+                        "Open that task and lower effort, or add a second smaller task for the rest. Splitting reduces single-day overload."
                     );
-                },
+                }
             });
         }
 
@@ -7252,14 +7294,16 @@ window.poProfileHub=poProfileHub;
             id: "break",
             title: "Take a 10-minute reset",
             text: "Stand up, water, no new tasks. Then return to one item only.",
-            run: () => {
-                alert("Timer idea: 10 minutes off, then one task only. Chat stays limited while pressure is high.");
-            },
+            run: function () {
+                alert(
+                    "10 minutes off, then one task only. Chat stays limited or locked while pressure is high."
+                );
+            }
         });
 
         box.innerHTML = actions
-            .map(
-                (a) =>
+            .map(function (a) {
+                return (
                     '<div class="recovery-action"><div><strong>' +
                     esc(a.title) +
                     "</strong><span>" +
@@ -7267,18 +7311,20 @@ window.poProfileHub=poProfileHub;
                     '</span></div><button type="button" class="pressure-primary pressure-small" data-recovery="' +
                     esc(a.id) +
                     '">Do it</button></div>'
-            )
+                );
+            })
             .join("");
 
-        box.querySelectorAll("[data-recovery]").forEach((btn) => {
-            btn.onclick = () => {
-                const a = actions.find((x) => x.id === btn.getAttribute("data-recovery"));
-                a?.run?.();
+        box.querySelectorAll("[data-recovery]").forEach(function (btn) {
+            btn.onclick = function () {
+                const a = actions.find(function (x) {
+                    return x.id === btn.getAttribute("data-recovery");
+                });
+                if (a && a.run) a.run();
             };
         });
     }
 
-    /* ---------- Deadline Storm ---------- */
     function renderDeadlineStorm() {
         const bars = document.getElementById("stormBars");
         const insight = document.getElementById("stormInsight");
@@ -7287,24 +7333,29 @@ window.poProfileHub=poProfileHub;
         const week =
             typeof getWeekData === "function"
                 ? getWeekData()
-                : Array.from({ length: 7 }, (_, i) => {
+                : Array.from({ length: 7 }, function (_, i) {
                       const d = new Date();
                       d.setHours(0, 0, 0, 0);
                       d.setDate(d.getDate() + i);
                       return { date: d, hours: 0, tasks: [] };
                   });
 
-        const maxHours = Math.max(1, ...week.map((d) => Number(d.hours) || 0));
+        const maxHours = Math.max(
+            1,
+            ...week.map(function (d) {
+                return Number(d.hours) || 0;
+            })
+        );
 
         bars.innerHTML = week
-            .map((day) => {
+            .map(function (day) {
                 const hours = Number(day.hours) || 0;
                 const h = Math.max(6, Math.round((hours / maxHours) * 100));
                 const cls = hours >= 5 ? "hot" : hours >= 3 ? "warm" : "";
                 const label =
                     typeof getDayName === "function"
                         ? getDayName(day.date).slice(0, 3)
-                        : String(day.date).slice(0, 3);
+                        : "Day";
                 return (
                     '<div class="storm-day ' +
                     cls +
@@ -7320,12 +7371,16 @@ window.poProfileHub=poProfileHub;
             .join("");
 
         if (insight) {
-            const worst = [...week].sort((a, b) => (b.hours || 0) - (a.hours || 0))[0];
-            if (!currentTasks?.length) {
+            const worst = [...week].sort(function (a, b) {
+                return (b.hours || 0) - (a.hours || 0);
+            })[0];
+            if (!(currentTasks || []).length) {
                 insight.textContent = "Add tasks to forecast overload days.";
             } else if (worst && (worst.hours || 0) >= 5) {
                 const name =
-                    typeof getDayName === "function" ? getDayName(worst.date) : "That day";
+                    typeof getDayName === "function"
+                        ? getDayName(worst.date)
+                        : "That day";
                 insight.textContent =
                     name +
                     " looks like a storm (~" +
@@ -7334,12 +7389,67 @@ window.poProfileHub=poProfileHub;
                         : worst.hours + "h") +
                     "). Move one heavy task earlier if you can.";
             } else {
-                insight.textContent = "No major storm this week. Keep deadlines spread out.";
+                insight.textContent =
+                    "No major storm this week. Keep deadlines spread out.";
             }
         }
     }
 
-    /* ---------- Focus Capsule ---------- */
+    function renderWeeklyReceipt() {
+        const body = document.getElementById("receiptBody");
+        if (!body) return;
+
+        const score = getScore();
+        const tasks = currentTasks || [];
+        const totalHours = tasks.reduce(function (s, t) {
+            return s + (Number(t.effort) || 0);
+        }, 0);
+        const focus = readFocusStats();
+        const week = typeof getWeekData === "function" ? getWeekData() : [];
+        const worst = [...week].sort(function (a, b) {
+            return (b.hours || 0) - (a.hours || 0);
+        })[0];
+        const worstName =
+            worst && typeof getDayName === "function"
+                ? getDayName(worst.date)
+                : "n/a";
+
+        let tip = "Keep spreading deadlines and starting high-effort work early.";
+        if (score >= 8)
+            tip = "Pressure is high - use Recovery Mode and one Focus Capsule.";
+        else if (score >= 4)
+            tip = "Moderate load - protect your heaviest day with an earlier start.";
+        else if (!tasks.length)
+            tip = "Add tasks so your receipt can reflect real workload.";
+
+        body.innerHTML =
+            "<strong>This week at a glance</strong>" +
+            "<ul>" +
+            "<li>Weekly pressure: <b>" +
+            score +
+            "/10</b></li>" +
+            "<li>Open tasks: <b>" +
+            tasks.length +
+            "</b></li>" +
+            "<li>Planned effort: <b>" +
+            (typeof formatHours === "function"
+                ? formatHours(totalHours)
+                : totalHours + "h") +
+            "</b></li>" +
+            "<li>Heaviest day: <b>" +
+            esc(worstName) +
+            "</b></li>" +
+            "<li>Focus today: <b>" +
+            focus.sessions +
+            " session(s), " +
+            focus.minutes +
+            " min</b></li>" +
+            "</ul>" +
+            '<p class="storm-insight" style="margin-top:10px">' +
+            esc(tip) +
+            "</p>";
+    }
+
     function fillFocusTasks() {
         const sel = document.getElementById("focusTaskSelect");
         if (!sel) return;
@@ -7348,14 +7458,15 @@ window.poProfileHub=poProfileHub;
         sel.innerHTML =
             '<option value="">Select a task...</option>' +
             tasks
-                .map(
-                    (t) =>
+                .map(function (t) {
+                    return (
                         '<option value="' +
                         esc(t.id) +
                         '">' +
                         esc(t.name || "Task") +
                         "</option>"
-                )
+                    );
+                })
                 .join("");
         if (prev) sel.value = prev;
     }
@@ -7367,14 +7478,31 @@ window.poProfileHub=poProfileHub;
         return m + ":" + s;
     }
 
+    function resolveFocusMinutes() {
+        const custom = document.getElementById("focusCustomMins");
+        const n = custom ? Number(custom.value) : focusSelectedMins;
+        if (!Number.isFinite(n) || n < 1) return focusSelectedMins || 25;
+        return Math.min(180, Math.max(1, Math.round(n)));
+    }
+
     function stopFocus(completed) {
+        const planned = focusSelectedMins;
         if (focusTimerId) clearInterval(focusTimerId);
         focusTimerId = null;
         focusEndsAt = 0;
         const panel = document.getElementById("focusTimer");
         if (panel) panel.classList.add("hidden");
         if (completed) {
-            alert("Focus capsule complete. Nice work — pick the next task when ready.");
+            const s = readFocusStats();
+            writeFocusStats(s.sessions + 1, s.minutes + planned);
+            alert(
+                "Focus capsule complete (" +
+                    planned +
+                    " min on " +
+                    (focusActiveTaskName || "your task") +
+                    "). Nice work."
+            );
+            renderWeeklyReceipt();
         }
     }
 
@@ -7387,12 +7515,17 @@ window.poProfileHub=poProfileHub;
 
     function startFocus() {
         const sel = document.getElementById("focusTaskSelect");
-        const id = sel?.value;
+        const id = sel && sel.value;
         if (!id) {
             alert("Select a task first.");
             return;
         }
-        const task = (currentTasks || []).find((t) => String(t.id) === String(id));
+        const task = (currentTasks || []).find(function (t) {
+            return String(t.id) === String(id);
+        });
+        focusActiveTaskName = (task && task.name) || "Focus session";
+        focusSelectedMins = resolveFocusMinutes();
+
         const panel = document.getElementById("focusTimer");
         const label = document.getElementById("focusTaskLabel");
         if (!panel) return;
@@ -7400,34 +7533,70 @@ window.poProfileHub=poProfileHub;
         if (focusTimerId) clearInterval(focusTimerId);
         focusEndsAt = Date.now() + focusSelectedMins * 60 * 1000;
         panel.classList.remove("hidden");
-        if (label) label.textContent = task?.name || "Focus session";
+        if (label) {
+            label.textContent =
+                focusActiveTaskName + " · " + focusSelectedMins + " min";
+        }
         tickFocus();
         focusTimerId = setInterval(tickFocus, 250);
     }
 
     function bindFocusUI() {
-        document.querySelectorAll("[data-focus-mins]").forEach((btn) => {
-            btn.onclick = () => {
-                focusSelectedMins = Number(btn.getAttribute("data-focus-mins")) || 25;
-                document.querySelectorAll("[data-focus-mins]").forEach((b) => {
+        document.querySelectorAll("[data-focus-mins]").forEach(function (btn) {
+            btn.onclick = function () {
+                focusSelectedMins =
+                    Number(btn.getAttribute("data-focus-mins")) || 25;
+                const custom = document.getElementById("focusCustomMins");
+                if (custom) custom.value = String(focusSelectedMins);
+                document.querySelectorAll("[data-focus-mins]").forEach(function (b) {
                     b.classList.toggle("pressure-primary", b === btn);
                     b.classList.toggle("pressure-secondary", b !== btn);
                 });
             };
         });
+        const custom = document.getElementById("focusCustomMins");
+        if (custom) {
+            custom.addEventListener("change", function () {
+                focusSelectedMins = resolveFocusMinutes();
+                document.querySelectorAll("[data-focus-mins]").forEach(function (b) {
+                    b.classList.remove("pressure-primary");
+                    b.classList.add("pressure-secondary");
+                });
+            });
+        }
         const start = document.getElementById("focusStartBtn");
         const stop = document.getElementById("focusStopBtn");
         if (start) start.onclick = startFocus;
-        if (stop) stop.onclick = () => stopFocus(false);
+        if (stop)
+            stop.onclick = function () {
+                stopFocus(false);
+            };
+
+        const copy = document.getElementById("receiptCopyBtn");
+        if (copy) {
+            copy.onclick = async function () {
+                const body = document.getElementById("receiptBody");
+                const text = body ? body.innerText : "";
+                try {
+                    await navigator.clipboard.writeText(
+                        "PRESSURE // OFF - Weekly Receipt\n\n" + text
+                    );
+                    alert("Receipt copied.");
+                } catch (e) {
+                    alert("Could not copy. Select the text manually.");
+                }
+            };
+        }
     }
 
     function renderPressureTools() {
         renderRecoveryMode();
         renderDeadlineStorm();
         fillFocusTasks();
+        renderFocusStats();
+        renderWeeklyReceipt();
     }
 
-    // Hook into dashboard refresh
     const _renderDashboard = window.renderDashboard || renderDashboard;
     window.renderDashboard = function () {
         _renderDashboard.apply(this, arguments);
@@ -7443,7 +7612,6 @@ window.poProfileHub=poProfileHub;
     } else {
         bindFocusUI();
     }
-
-    // first paint if already logged in
     setTimeout(renderPressureTools, 800);
 })();
+

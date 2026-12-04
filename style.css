@@ -2323,3 +2323,142 @@ button,input,select,textarea{font:inherit}
 .focus-timer.hidden, .recovery-card.hidden {
   display: none;
 }
+
+
+/* ===== Recovery / Storm / Focus / Receipt ===== */
+.recovery-card {
+  border-color: rgba(255, 105, 117, 0.35);
+  background: linear-gradient(180deg, rgba(255, 105, 117, 0.08), rgba(255,255,255,0.03));
+}
+.recovery-intro, .focus-intro, .storm-insight {
+  opacity: 0.7;
+  font-size: 13px;
+  margin: 0 0 12px;
+}
+.recovery-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.recovery-action {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid rgba(255,255,255,0.08);
+  background: rgba(255,255,255,0.04);
+}
+.recovery-action strong {
+  display: block;
+  font-size: 13px;
+}
+.recovery-action span {
+  display: block;
+  font-size: 12px;
+  opacity: 0.6;
+  margin-top: 2px;
+}
+.storm-bars {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 8px;
+  min-height: 120px;
+  align-items: end;
+}
+.storm-day {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+.storm-day .bar {
+  width: 100%;
+  border-radius: 8px 8px 4px 4px;
+  background: rgba(91, 140, 255, 0.35);
+  min-height: 6px;
+  transition: height 0.25s ease;
+}
+.storm-day.hot .bar {
+  background: rgba(255, 105, 117, 0.75);
+}
+.storm-day.warm .bar {
+  background: rgba(255, 176, 32, 0.65);
+}
+.storm-day small {
+  font-size: 10px;
+  opacity: 0.6;
+}
+.focus-select {
+  width: 100%;
+  margin-bottom: 10px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid rgba(255,255,255,0.1);
+  background: rgba(0,0,0,0.2);
+  color: inherit;
+}
+.focus-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.focus-custom {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border-radius: 10px;
+  border: 1px solid rgba(255,255,255,0.1);
+  background: rgba(0,0,0,0.15);
+  font-size: 12px;
+}
+.focus-custom input {
+  width: 56px;
+  padding: 6px 8px;
+  border-radius: 8px;
+  border: 1px solid rgba(255,255,255,0.12);
+  background: rgba(0,0,0,0.25);
+  color: inherit;
+}
+.focus-stats {
+  font-size: 12px;
+  opacity: 0.65;
+  margin: 8px 0 0;
+}
+.focus-timer {
+  margin-top: 14px;
+  padding: 16px;
+  border-radius: 14px;
+  border: 1px solid rgba(91, 140, 255, 0.25);
+  background: rgba(91, 140, 255, 0.08);
+  text-align: center;
+}
+.focus-timer strong {
+  display: block;
+  font-size: 34px;
+  letter-spacing: 0.04em;
+}
+.focus-timer p {
+  opacity: 0.7;
+  margin: 6px 0 12px;
+}
+.focus-timer.hidden, .recovery-card.hidden {
+  display: none;
+}
+.receipt-body {
+  font-size: 13px;
+  line-height: 1.5;
+  margin-bottom: 12px;
+}
+.receipt-body strong {
+  display: block;
+  margin-bottom: 6px;
+}
+.receipt-body ul {
+  margin: 8px 0 0;
+  padding-left: 18px;
+  opacity: 0.85;
+}

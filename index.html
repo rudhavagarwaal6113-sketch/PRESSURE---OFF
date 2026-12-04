@@ -53,7 +53,7 @@
 
     <link
         rel="stylesheet"
-        href="style.css?v=20261127"
+        href="style.css?v=20261204"
     >
     <script type="application/ld+json">
     {
@@ -364,15 +364,37 @@
                 <p class="focus-intro">One task. One block. No switching.</p>
                 <select id="focusTaskSelect" class="focus-select"></select>
                 <div class="focus-row">
-                    <button type="button" class="pressure-secondary" data-focus-mins="25">25 min</button>
-                    <button type="button" class="pressure-secondary" data-focus-mins="50">50 min</button>
+                    <button type="button" class="pressure-secondary" data-focus-mins="15">15</button>
+                    <button type="button" class="pressure-secondary" data-focus-mins="25">25</button>
+                    <button type="button" class="pressure-secondary" data-focus-mins="50">50</button>
+                    <label class="focus-custom">
+                        <span>Custom</span>
+                        <input id="focusCustomMins" type="number" min="1" max="180" value="30" title="Minutes">
+                        <span>min</span>
+                    </label>
                     <button type="button" class="pressure-primary" id="focusStartBtn">Start</button>
                 </div>
+                <p id="focusStats" class="focus-stats">Sessions today: 0 · Minutes today: 0</p>
                 <div id="focusTimer" class="focus-timer hidden">
                     <strong id="focusCountdown">25:00</strong>
                     <p id="focusTaskLabel"></p>
                     <button type="button" class="pressure-secondary" id="focusStopBtn">Stop</button>
                 </div>
+            </article>
+
+            <!-- WEEKLY PRESSURE RECEIPT -->
+            <article class="card receipt-card">
+                <div class="card-heading">
+                    <div>
+                        <p class="eyebrow">REFLECTION</p>
+                        <h2>Weekly Pressure Receipt</h2>
+                    </div>
+                    <span class="card-icon">W</span>
+                </div>
+                <div id="receiptBody" class="receipt-body">
+                    <p class="storm-insight">Your week summary will appear here.</p>
+                </div>
+                <button type="button" class="pressure-secondary" id="receiptCopyBtn">Copy summary</button>
             </article>
 
 
@@ -1503,7 +1525,7 @@
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
-    <script src="script.js?v=20261127"></script>
+    <script src="script.js?v=20261204"></script>
 
 
     <script>

@@ -6993,9 +6993,16 @@ checkSession();
     window.openPressurePanel = openPressurePanel;
     window.pressureSocialInit = () => { ensureUI(); subscribeRealtime(); loadPreferences(); };
     document.addEventListener("DOMContentLoaded", () => setTimeout(() => window.pressureSocialInit(), 350));
-    const originalFinish = window.finishAuthentication;
+        const originalFinish = window.finishAuthentication;
     if (typeof originalFinish === "function") {
-        window.finishAuthentication = async function(...args) { const r = await originalFinish.apply(this, args); setTimeout(() => window.pressureSocialInit(), 150); return r; };
+        window.finishAuthentication = async function(...args) {
+            const r = await originalFinish.apply(this, args);
+            setTimeout(() => {
+                try { window.pressureSocialInit?.(); } catch (e) {}
+                try { window.onboard?.(false); } catch (e) {}
+            }, 250);
+            return r;
+        };
     }
 })();
 

@@ -53,7 +53,7 @@
 
     <link
         rel="stylesheet"
-        href="style.css?v=20261204"
+        href="style.css?v=20261204b"
     >
     <script type="application/ld+json">
     {
@@ -295,7 +295,7 @@
             <div>
 
                 <p class="eyebrow">
-                    WEEKLY WORKLOAD AWARENESS
+                    DASHBOARD
                 </p>
 
                 <h1>
@@ -304,8 +304,7 @@
                 </h1>
 
                 <p class="hero-description">
-                    Understand where your academic workload
-                    is building before your week gets away from you.
+                    Plan your week before overload hits.
                 </p>
 
             </div>
@@ -326,7 +325,32 @@
              DASHBOARD GRID
         ================================================== -->
 
-                   <!-- RECOVERY MODE -->
+                   
+            <!-- WEEKLY PRESSURE SCORE -->
+            <article class="card score-card">
+                <div class="card-heading">
+                    <div>
+                        <p class="eyebrow">THIS WEEK</p>
+                        <h2>Pressure score</h2>
+                    </div>
+                    <span id="chatAccessBadge" class="chat-access-badge">Chat: —</span>
+                </div>
+                <div class="score-layout">
+                    <div id="scoreRing" class="score-ring">
+                        <div class="score-core">
+                            <strong id="score">1</strong>
+                            <span>/ 10</span>
+                        </div>
+                    </div>
+                    <div class="score-meta">
+                        <p id="scoreLabel" class="score-label">Calm week</p>
+                        <p id="totalHours" class="score-hours">0h planned</p>
+                        <p class="score-hint">Based on effort, density, and deadlines.</p>
+                    </div>
+                </div>
+            </article>
+
+            <!-- RECOVERY MODE -->
             <article id="recoveryCard" class="card recovery-card hidden">
                 <div class="card-heading">
                     <div>
@@ -409,7 +433,7 @@
                     <div>
 
                         <p class="eyebrow">
-                            WORKLOAD DISTRIBUTION
+                            RADAR
                         </p>
 
                         <h2>
@@ -475,7 +499,7 @@
                     <div>
 
                         <p class="eyebrow">
-                            YOUR WEEK
+                            WEEK
                         </p>
 
                         <h2>
@@ -624,7 +648,7 @@
                     <div>
 
                         <p class="eyebrow">
-                            YOUR WORKLOAD
+                            TASKS
                         </p>
 
                         <h2>
@@ -662,7 +686,7 @@
                     <div>
 
                         <p class="eyebrow">
-                            STAY AHEAD
+                            REMINDERS
                         </p>
 
                         <h2>
@@ -700,11 +724,11 @@
                     <div>
 
                         <p class="eyebrow">
-                            PLANNING SUPPORT
+                            NEXT STEPS
                         </p>
 
                         <h2>
-                            Pressure // OFF Suggestions
+                            Suggestions
                         </h2>
 
                     </div>
@@ -731,8 +755,9 @@
              DASHBOARD FOOTER
         ================================================== -->
 
-        <footer>
-            PRESSURE // OFF - Student Workload Awareness Prototype
+        <div id="poToast" class="po-toast hidden" role="status" aria-live="polite"></div>
+        <footer class="app-footer">
+            Pressure // Off · Planning support only — not medical or academic advice
         </footer>
 
     </main>
@@ -1059,7 +1084,7 @@
                     <div>
 
                         <p class="eyebrow">
-                            YOUR WORKLOAD
+                            TASKS
                         </p>
 
                         <h2>
@@ -1525,7 +1550,7 @@
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
-    <script src="script.js?v=20261204"></script>
+    <script src="script.js?v=20261204b"></script>
 
 
     <script>

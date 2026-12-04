@@ -7020,28 +7020,28 @@ async function deleteAccount(){if(!confirm("Permanently delete your account? Thi
 function onboard(force=false){if(!currentUser||!currentProfile)return;const p=P(),created=new Date(currentProfile.created_at||0).getTime(),fresh=created&&Date.now()-created<86400000;if(!force&&p.onboarding?.completed)return;if(!force&&!p.onboarding&&!fresh)return;X.onboard={step:Number(p.onboarding?.step||0)};drawOnboard()}
 function drawOnboard(){let m=$("poOnboard");if(!m){m=document.createElement("div");m.id="poOnboard";m.className="po-onboard";document.body.appendChild(m)}
 const steps=[
-["Welcome to PRESSURE // OFF","A quick guided tour will show you what every important part of the app does."],
-["Your Profile","Your Profile is your personal control center: stats, personal information, appearance, social tools and account controls."],
-["Add Tasks","Use + Add Task to enter school work, choose a category, effort and due date. Your tasks power the rest of the dashboard."],
-["Weekly Pressure","Your 1-10 score summarizes workload using effort, task density and deadline proximity. It is a planning signal, not a judgment."],
-["Pressure Radar & Weekly View","Radar shows workload distribution. Weekly View lets you see where tasks are building up across the week."],
-["Workload Assistant","Ask what to work on today, which day is hardest, or how to reduce pressure. It uses your current tasks."],
-["Smart Reminders","Reminders help you notice deadlines and overloaded days. You can enable browser notifications when you want them."],
-["Suggestions","Suggestions turn your workload into practical planning ideas so you can act before things pile up."],
-["Friends & Chat","Social now has its own top-navigation tab next to Admin. Chat access follows your pressure score and completed tasks."],
-["Settings & Appearance","Profile keeps your personal details and Settings for theme, accent, density, motion, notifications and your display name."],
-["You're Ready","That's the tour. You can replay it any time from Profile -> Settings -> Guided tour."]
+["Welcome to PRESSURE // OFF","A short tour of the tools that help you see pressure before it piles up."],
+["Your Profile","Profile is your control center: stats, personal info, Appearance, Social, and account controls."],
+["Add Tasks","Use + Add Task for homework, tests, and projects. Category, effort, and due date power the whole dashboard."],
+["Weekly Pressure","Your 1-10 score is a planning signal from effort, task density, and deadline proximity - not a judgment."],
+["Pressure Radar & Week","Radar shows distribution. Weekly View shows where work stacks across the next days."],
+["Deadline Storm","Forecast bars highlight overload days early so you can move work before a storm hits."],
+["Focus Capsule","Pick one task and a timer (25, 50, or custom minutes). One block, no switching."],
+["Recovery Mode","If pressure hits 8-10, Recovery Mode offers small actions to start bringing load down."],
+["Study Coach","Ask what to do today, which day is hardest, or how to reduce pressure. It uses your live tasks."],
+["Reminders & Suggestions","Smart Reminders flag deadlines. Suggestions turn workload into practical next steps."],
+["Friends & Chat","Social is for friends and chat. Chat rules: pressure 1-3 full, 4-7 limited, 8-10 locked."],
+["Settings & Appearance","Theme, accent, density, motion, notifications, display name - and replay this tour any time."],
+["You're Ready","You are set. Replay the tour from Profile -> Settings -> Guided tour whenever you need it."]
 ];
+const icons=["O","U","+","O","R","S","F","!","*","!","P","G","OK"];
 const i=Math.min(steps.length-1,Math.max(0,X.onboard.step));
-m.innerHTML=`<div class="po-ob-back"></div><div class="po-ob-card po-tour-card"><div class="po-ob-bar"><i style="width:${((i+1)/steps.length)*100}%"></i></div><p class="eyebrow">PRESSURE // OFF TOUR - ${i+1}/${steps.length}</p><h2>${steps[i][0]}</h2><p>${steps[i][1]}</p><div class="po-tour-icon">${["O","U","+","O","-","*","!","*","P","G","OK"][i]}</div><div class="po-ob-note">You can skip the tour, and replay it later from your Profile settings.</div><footer><button id="poObSkip" class="pressure-secondary">${i===steps.length-1?"Close tour":"Skip tour"}</button><div><button id="poObBack" class="pressure-secondary" ${i===0?"disabled":""}>Back</button><button id="poObNext" class="pressure-primary">${i===steps.length-1?"Finish":"Next"}</button></div></footer></div>`;
+m.innerHTML=`<div class="po-ob-back"></div><div class="po-ob-card po-tour-card"><div class="po-ob-bar"><i style="width:${((i+1)/steps.length)*100}%"></i></div><p class="eyebrow">PRESSURE // OFF TOUR - ${i+1}/${steps.length}</p><h2>${steps[i][0]}</h2><p>${steps[i][1]}</p><div class="po-tour-icon">${icons[i]||"*"}</div><div class="po-ob-note">You can skip the tour, and replay it later from your Profile settings.</div><footer><button id="poObSkip" class="pressure-secondary">${i===steps.length-1?"Close tour":"Skip tour"}</button><div><button id="poObBack" class="pressure-secondary" ${i===0?"disabled":""}>Back</button><button id="poObNext" class="pressure-primary">${i===steps.length-1?"Finish":"Next"}</button></div></footer></div>`;
 $("poObBack").onclick=()=>{X.onboard.step=Math.max(0,i-1);saveP({onboarding:{completed:false,step:X.onboard.step}});drawOnboard()};
 $("poObNext").onclick=()=>i===steps.length-1?finishOnboard():(X.onboard.step=i+1,saveP({onboarding:{completed:false,step:X.onboard.step}}),drawOnboard());
 $("poObSkip").onclick=finishOnboard
 }
-async function finishOnboard(){await saveP({onboarding:{completed:true,step:11,skipped:false}});$("poOnboard")?.remove()}
-function init(){try{nav();}catch(e){}try{if(typeof pages==="function")pages();}catch(e){}try{appearance();}catch(e){}if(currentUser&&currentProfile){try{onboard();}catch(e){}try{if(typeof data==="function")data();}catch(e){}try{realtime();}catch(e){}}}
-document.addEventListener("DOMContentLoaded",()=>setTimeout(init,500));setTimeout(init,900);
-window.PRESSURE_OFF_GUIDED_SOCIAL_V3=X; window.poOpenSettings=settings; window.poSocial=()=>{pages();hide();$("poSocialPage").classList.remove("hidden");X.tab="discover";data().then(()=>renderSocial());scrollTo(0,0)}; try{window.poRenderSocial=typeof renderSocial==="function"?renderSocial:function(){};}catch(e){window.poRenderSocial=function(){};}
+async function finishOnboard(){await saveP({onboarding:{completed:true,step:steps.length-1,skipped:false}});$("poOnboard")?.remove()}
 try{window.poData=typeof data==="function"?data:async function(){};}catch(e){window.poData=async function(){};}
 })();
 
